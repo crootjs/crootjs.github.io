@@ -6,10 +6,10 @@ const map = document.createElement("script");
 map.type = "importmap";
 map.textContent = JSON.stringify({
     integrity: {
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js": "sha384-hatg0yvsRPTGehJvWZQaqa+T14TMn+p2+wZBjnMzZrSFgtSL1UsFfpXohdKyhr10",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js": "sha384-2tZVW6UGqWQn4mAT60sS+MuNDR4wue/Ko7snxYMvbG8npqGu4Nhyq8ayXLzgx3oS",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js": "sha384-QdRmS3UfvrnbrG6wLhQKCnzAMhN21ncpN8yTzUVpCpsih5wS546q8mWXAbYINveq",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js": "sha384-9uFUFRwtVN5umNb8Jn/Ew0AyahQ+CSPmuL79j1zQkVrS95oq0PK6a9cPJv0nc1KW"
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js": "sha384-+cQUMvXQp7CzEhbZvzceX6f39jjOSSyfqbSDN1/TT7l3+CftFtcbSWXPjT296DQ9",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js": "sha384-Eairu94HWY29lwaajnLHA66Ri1zM9X4cE5A/txaI+6y/YIAHo7FaOHdq01D2s9L+",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js": "sha384-oqbu9+BUePJ73Q2FSIiyR8aLox4iUvxavfIA+QU2w9i+aPa1Seh8JQiCA3kbsPFQ",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js": "sha384-/JA24SGOtADM/5v27UbT/7lJFd/ZshN1Vqav5MeTRM3xw4VRG2k3kHITok2LebsA"
     }
 });
 document.currentScript.after(map);

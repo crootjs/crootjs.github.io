@@ -8,22 +8,23 @@ Current release: see the `v*` tags at https://github.com/crootjs/lib/tags (chang
 `https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/<module>.js`, e.g. `https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/cookie.js`.
 Always pin an exact version tag; do not use `@latest` in production code.
 
-For production, import the `.min.js` variant instead (since 0.0.38 release tags contain their own
-`.min.js` files whose relative imports point to `.min.js` siblings). Never mix `.js` and `.min.js`
-on one page: they are different module URLs, so shared modules load twice with separate state.
-Pin to a tag, not a commit SHA from `main` (`.min.js` files are only in release commits). Modules
-that import others (e.g. `api` -> `storage`; `auth` -> `cookie`, `api`, `storage`, `url`, `element`,
-`template`, `useragent`, `qr`; `map*` -> `geo`; `mapmodel` -> `model3d`; full list at
-https://croot.js.org/docs/#memuat-lebih-cepat-dengan-modulepreload): add
-`<link rel="modulepreload" href=".../<module>.min.js">` for each imported module and its
-dependencies so they download in parallel instead of one round trip per import level. E.g.
-`https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/cookie.min.js`. Use the unminified `.js` only
-for local reading/debugging.
+For production, import from `min/` instead (since 0.0.44): `https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/cookie.js`, and
+`min/croot.css` for stylesheets. Never mix `min/x.js` with `x.js` or `x.min.js` on one page: they are
+different module URLs, so shared modules load twice with separate state. The older `.min.js`/`.min.css`
+names are still in every release, but jsDelivr sometimes serves its own build for names ending in
+`.min`, which fails SRI checks. Pin to a tag, not a commit SHA from `main` (`min/` only exists in
+release commits). Modules that import others (e.g. `api` -> `storage`; `passkey` -> `api`, `storage`;
+`form` -> `element`; `auth` -> `cookie`, `api`, `storage`, `url`, `element`, `template`, `useragent`,
+`qr`; `map*` -> `geo`; `mapmodel` -> `model3d`; full list at
+https://croot.js.org/docs/en/#loading-faster-with-modulepreload): add
+`<link rel="modulepreload" href=".../min/<module>.js">` for each imported module and its
+dependencies so they download in parallel instead of one round trip per import level. Use the
+unminified `.js` only for local reading/debugging.
 
 SRI (since 0.0.42 every release has `integrity.json` at
 `https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/integrity.json`: `{ files: { "<name>": "sha384-..." },
-imports: { "<module>.min.js": [...] } }` for every `.js`, `.min.js` and `.css`, and since 0.0.43 `.min.css` (built by CrootJS; before that
-jsDelivr minified `.min.css` itself, so don't hash 0.0.42's). Stylesheets with `integrity` need
+imports: { "min/<module>.js": [...] } }`). Hash only `min/` files or the original `.js`/`.css`, never
+`.min.js`/`.min.css`. Stylesheets with `integrity` need
 `crossorigin="anonymous"`. `integrity` on `modulepreload` alone is enforced only by Chromium; to make
 Chromium, Firefox and Safari reject a changed module, install an import map with an `integrity` key
 from `integrity.js`, a classic script loaded first in `<head>` (`<script src="integrity.js"></script>`,
@@ -38,6 +39,13 @@ Python 3 stdlib only): replaces every `crootjs/lib@x.y.z` in .html/.js/.md/.txt/
 `integrity="..."` / `"<CrootJS URL>": "..."` (empty values too), writes nothing if a hash can't be
 fetched, and reports modules missing from an import map.
 
+Strict Content-Security-Policy (no `'unsafe-inline'`, since 0.0.44): modules with their own look insert
+a `<style>` unless an element with id `crootjs-<module>-style` exists, so link the same CSS instead:
+`<link rel="stylesheet" id="crootjs-table-style" href=".../min/table.css">` (chart, combobox, form, map*,
+model3d, model3dtools, openapi, pwa, router, table, toast). The import map made by `integrity.js` is an
+inline script: add its `'sha256-...'` (shown in the console message) to `script-src`, otherwise modules
+run unchecked. https://croot.js.org/docs/en/#sites-with-a-strict-content-security-policy
+
 ## Mandatory coding convention
 
 Any project using CrootJS must separate HTML, CSS, and JS into their own files and load JS as
@@ -50,29 +58,32 @@ Claude Code picks it up automatically on later runs).
 
 ## Modules
 
-- `croot.css` — (since 0.0.31) optional CSS framework, one file, no JS, no web fonts/images, ~2 KB gzipped: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/croot.min.css">`. Classless base for semantic HTML (headings, links, code/pre, tables, label/input/select/textarea full width, label wrapping checkbox/radio inline, fieldset, `[aria-invalid="true"]` red border, `button` = accent button min 40px tall, `dialog` + backdrop, details, progress, `align="center"|"right"` on th/td respected (since 0.0.33), visible `:focus-visible` ring). Button variants on `button` or `a.button`: `.secondary`, `.danger`, `.ghost`. Layout: `.container` (max 72rem, 16px padding), `.stack` (vertical gap), `.cluster` (wrapping row), `.grid` (auto-fit columns, min `--croot-min` 16rem), `.center`, `.muted`, `.visually-hidden`; per-element `--croot-gap`/`--croot-min` are NOT inherited. Components: `.card`, `.badge`, `.alert` (+ `.success`/`.warning`/`.danger`), `.nav` (header bar with a `<ul>` of links; `aria-current="page"`). Theme via `--croot-*` variables on `:root` (bg, surface, text, muted, border, accent, accent-text, danger, warning, success, info, focus, radius, space, max, font, mono); dark mode follows the device or `data-theme="light"|"dark"` on `<html>`. All rules are in `@layer croot`, so the page's own CSS always wins without `!important`. Needs Chrome/Edge 111+, Firefox 128+, Safari 16.4+.
-- `icons.css` — (since 0.0.33) optional icon set, separate from croot.css (~1.9 KB gzipped): `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/icons.min.css">`, then `<span class="icon icon-NAME" aria-hidden="true"></span>`; color = `currentColor`, size = `1em` (change `font-size` or width/height); hand-drawn SVG data-URI masks (no `<use href>`, works cross-origin from jsDelivr); `@layer croot.icons`. Names: menu close search home user users settings plus minus edit trash download upload arrow-up arrow-down arrow-left arrow-right chevron-up chevron-down chevron-left chevron-right check warning info login logout calendar clock bell mail phone pin map file folder chart table dashboard filter sort eye eye-off lock unlock link copy refresh star more. Icon-only buttons need `.visually-hidden` text.
+- `croot.css` — (since 0.0.31) optional CSS framework, one file, no JS, no web fonts/images, ~2 KB gzipped: `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/min/croot.css">`. Classless base for semantic HTML (headings, links, code/pre, tables, label/input/select/textarea full width, label wrapping checkbox/radio inline, fieldset, `[aria-invalid="true"]` red border, `button` = accent button min 40px tall, `dialog` + backdrop, details, progress, `align="center"|"right"` on th/td respected (since 0.0.33), visible `:focus-visible` ring). Button variants on `button` or `a.button`: `.secondary`, `.danger`, `.ghost`. Layout: `.container` (max 72rem, 16px padding), `.stack` (vertical gap), `.cluster` (wrapping row), `.grid` (auto-fit columns, min `--croot-min` 16rem), `.center`, `.muted`, `.visually-hidden`; per-element `--croot-gap`/`--croot-min` are NOT inherited. Components: `.card`, `.badge`, `.alert` (+ `.success`/`.warning`/`.danger`), `.nav` (header bar with a `<ul>` of links; `aria-current="page"`). Theme via `--croot-*` variables on `:root` (bg, surface, text, muted, border, accent, accent-text, danger, warning, success, info, focus, radius, space, max, font, mono); dark mode follows the device or `data-theme="light"|"dark"` on `<html>`. All rules are in `@layer croot`, so the page's own CSS always wins without `!important`. Needs Chrome/Edge 111+, Firefox 128+, Safari 16.4+.
+- `icons.css` — (since 0.0.33) optional icon set, separate from croot.css (~1.9 KB gzipped): `<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/min/icons.css">`, then `<span class="icon icon-NAME" aria-hidden="true"></span>`; color = `currentColor`, size = `1em` (change `font-size` or width/height); hand-drawn SVG data-URI masks (no `<use href>`, works cross-origin from jsDelivr); `@layer croot.icons`. Names: menu close search home user users settings plus minus edit trash download upload arrow-up arrow-down arrow-left arrow-right chevron-up chevron-down chevron-left chevron-right check warning info login logout calendar clock bell mail phone pin map file folder chart table dashboard filter sort eye eye-off lock unlock link copy refresh star more. Icon-only buttons need `.visually-hidden` text.
 - `ui.css` — (since 0.0.41) optional app components, separate file after croot.css (`@layer croot.ui`, ~3 KB gz), all on native HTML: app shell `<div class="app"><header class="app-header">` (+ `<button class="button secondary app-toggle" popovertarget="ID">`) `<nav class="app-sidebar" id="ID" popover aria-label>` (lists of links, `aria-current="page"`; always visible from 60rem, a popover drawer on phones) `<main class="app-main">`; `nav.breadcrumb > ol` (last item `<span aria-current="page">`); tabs `[role=tablist] > button[role=tab][aria-controls][aria-selected]` + `[role=tabpanel][hidden]` with `initTabs` from tabs.js; menus `<details class="menu [end]"><summary>…</summary><ul>…</ul></details>` or `<div popover class="menu">`; toggletip `<div popover class="tooltip">` opened by `popovertarget`; `.actions` (right-aligned buttons, dialog/form footers); `.accordion > details[name]`; `.skeleton` (aria-hidden, container aria-busy); `section.stats > .stat > .stat-label/.stat-value/.stat-change.up|.down` (write the direction in text); `.badge.success|warning|danger|info`; `.avatar`; switch `input[type=checkbox][role=switch]` inside its `<label>`; `ol.steps` with `li[aria-current="step"]`; `.button-group[role=group]` with `[aria-pressed]`; `.empty`; `.toolbar`; `.table-wrap[role=region][tabindex=0]`; `dl.meta > div > dt + dd`; `footer.site-footer`.
 - `themes.css` — (since 0.0.41) optional named themes after croot.css, chosen with `<html data-croot-theme="kampus|kertas|kontras|niaga">` (kampus: navy/amber, serif headings; kertas: warm paper, serif; kontras: high contrast, 112.5% type, thick yellow focus; niaga: teal/brick, dense). Each has light and dark (system, or forced with `data-theme`), all pairs WCAG AA, no web fonts. Own theme = same `--croot-*` variables plus `--croot-heading-font`.
 - `tabs.js` — (since 0.0.41) `initTabs(id)` for the `role="tablist"` element: ARIA tabs with roving tabindex, arrows (RTL-aware), Home/End, panels kept `hidden`; returns `{ select(index), remove() }` or `null`. Page patterns to copy instead of inventing layouts: https://croot.js.org/examples/pola/ (app shell, login, list/detail, multi-step form, settings, empty/404, landing).
 - `api.js` — fetch wrappers: `getJSON`, `postJSON`, `putJSON`, `deleteJSON` (signature: `fn(url, [data], responseFunction, [tokenkey], [tokenvalue])`, or since 0.0.29 `fn(url, [data], responseFunction, options)` with `options = { headers, timeout, signal, cache }`; `signal` is an AbortSignal, since 0.0.30). The callback receives `{status, data, headers, error, cached}`: `headers` is the response `Headers` (empty on failure or cache hit), `error` is `null` or, when `status` is 0, `"timeout"`/`"offline"`/`"network"`/`"abort"` (`"abort"` = cancelled via `signal`, not logged) (CORS rejection and unreachable server are both `"network"`; browsers don't distinguish them), `cached` is true when data came from the cache. `responseFunction` is always called, even on network failure or the timeout (15s default, `options.timeout` in ms) — then `{status: 0, data: null, error}`; check `status === 0` to distinguish "request never completed" from a real HTTP error status. These four also return a Promise of the same object that never rejects, so `const { status, data } = await getJSON(url)` works; pass `null` as `responseFunction` when awaiting (e.g. `await postJSON(url, body, null, "login", token)` or `await getJSON(url, null, { headers: { Authorization: "Bearer " + t } })`). `Content-Type: application/json` is sent only when there is a body, so a plain `getJSON` causes no CORS preflight and can read static hosts (GitHub Pages, raw.githubusercontent.com); any extra header still causes a preflight. `options.cache = { key, ttl }` (getJSON only, `ttl` in seconds) stores successful results in localStorage: within `ttl` no request is made; afterwards a stored `ETag` is sent as `If-None-Match` and a `304` returns the stored data with its stored status (200) and `cached: true`, so `status === 200` stays the success check. Only `ttl` saves requests: a `304` still counts against the unauthenticated GitHub API quota, and cross-origin ETag revalidation only works when the server exposes `ETag` via `Access-Control-Expose-Headers` (api.github.com and jsDelivr do; GitHub Pages and raw.githubusercontent.com don't). Since 0.0.35 entries are tied to their URL (same `key`, different URL = cache miss), `cache.staleIfError: true` returns the stored data with `cached: true, stale: true` when the request after `ttl` fails (status 0 except `"abort"`, or non-2xx), and `cache.select: data => subset` trims 2xx data before it is stored and returned. Since 0.0.37: the callback is always called asynchronously (after the line following the call), also on a cache hit; a throwing `select` gives `error: "select"` with the server's real status and `data: null` (not stored, not replaced by stale data); entries remember their `select` code, so changing `select` ignores old-shape entries; stale results carry `staleReason` (failed HTTP status or `"network"`/`"timeout"`/`"offline"`); a 403/429 with `Retry-After` (or `X-RateLimit-Reset` when `X-RateLimit-Remaining` is 0) pauses requests to that URL until then (max 1 hour): with `staleIfError` and stored data it returns that data with `stale: true`, otherwise (since 0.0.38, also with nothing stored) `{ status: 403|429, data: null, paused: true }` (0.0.38-0.0.39: `cached: true`) with a `Retry-After` header. `crootjs.d.ts` (since 0.0.38) types the options object (`CrootJS.GetOptions`, `CrootJS.CacheOptions`, `CrootJS.RequestOptions`) and `getJSON<T>()`. Failures are logged with `console.warn`. Since 0.0.30, use `uploadFile(url, source, responseFunction?, options?)` and `downloadFile(url, responseFunction?, options?)` for files — same `{status, data, headers, error}` result and Promise as `getJSON`. `uploadFile`: `source` = id of an `<input type="file">` (all chosen files), File/Blob, FileList/array, or a ready FormData; options `field = "file"` (form field name the backend reads), `data` (extra fields; objects sent as JSON), `method = "POST"`, `headers` (never set Content-Type), `timeout = 15000` ms WITHOUT PROGRESS (reset on every progress event), `signal`, `onProgress(fraction 0..1, loaded, total)`; `error: "nofile"` when nothing is selected (no request); uses XMLHttpRequest for progress. `downloadFile`: `data` = Blob on 2xx, else the parsed JSON error body or null; options `headers`, `timeout`, `signal`, `fileName` (save the 2xx file with this name). Also `insertHTML`, `getDomHTML`, and the older file helpers (kept unchanged for existing code): `postFile`/`postFileWithHeader` call back with the parsed JSON body, or `null` on network failure/timeout/non-JSON reply; `postFileJSON` calls back with `{status, data}` (`{status: 0, data: null}` on failure); `getFileWithHeader` downloads on 200, `getFileBytesWithHeader` calls back with an `ArrayBuffer` on 200 — both call back with the parsed error body (or `null`) on non-200 and `{status: 0}` on network failure/timeout. Every request in `api.js` (and `element.js`'s `renderHTML`/`replaceTag`) aborts after 15s. `insertHTML(url, id, runFunction, errorFunction?)` and `element.js`'s `renderHTML(id, url, callback?, errorCallback?)` take an optional error callback, called with an `Error` if the element doesn't exist, the reply is non-2xx, the network fails, or the request times out; on failure the element is left unchanged and the success callback is not called.
 - `element.js` — DOM helpers: `onClick`, `onChange`, `onInput` (and their `*s` plural variants for class selectors), `setInner`, `setInnerText`, `getValue`, `serializeForm` (all named fields of a form as one `{name: value}` object, skips disabled fields and file inputs; a single checkbox is a boolean, several checkboxes with the same name and `<select multiple>` give arrays of selected values since 0.0.30), `fillForm(id, data)` (since 0.0.30: the reverse — fills fields from an object of the same shape; only names present in `data`; file inputs skipped), `show`/`hide`, `addChild`, `renderHTML`, `replaceTag`, `addJS`/`addCSS`.
 - `form.js` — (since 0.0.30; imports `element.js`) form validation with messages under each invalid field instead of browser bubbles. `handleForm(id, onSubmit(data, event), options?)` sets `novalidate`, prevents the page reload, validates on submit, calls `onSubmit` only when valid (`data` from `serializeForm`), and re-checks a field on every change after the first submit attempt; returns `{ validate(), clear(), remove() }`. `validateForm(id, options?)` → boolean (shows/clears messages, focuses the first invalid field). `clearFormErrors(id)`. Rules come from HTML attributes (`required`, `type="email"/"url"`, `minlength`, `maxlength` — also checked for values set from code —, `min`, `max`, `step`, `pattern` with the message taken from the field's `title`). Options: `rules: { fieldName: (value, allValues) => "message" | null }` (run first), `messages: { fieldName: "msg" }` or `{ fieldName: { valueMissing, typeMismatch, tooShort, tooLong, rangeUnderflow, rangeOverflow, stepMismatch, badInput, patternMismatch } }`, `focus = true`. Default messages are Indonesian (e.g. "Wajib diisi.", "Minimal 3 karakter."). Accessible: `aria-invalid="true"` and `aria-describedby` to a `<p class="crootjs-field-error">` placed after the field (or its wrapping `<label>`, or at the end of the `<fieldset>` of a radio/checkbox group). Validation in the browser doesn't replace server-side checks.
+- `stream.js` — (since 0.0.44) responses read while they arrive (SSE, JSON lines, plain text, detected from Content-Type), over GET or POST with headers. `streamText(id, url, datajson | null, { render, pick(json, item), onText(text, piece), method, headers, timeout = 60000 without data, signal })` writes an AI answer into element `id` as plain text, or as HTML through a SAFE renderer (`render: markdownToHTML`) → Promise `{ status, data, headers, error, text }`, never rejects; knows OpenAI (Chat Completions, Responses), Anthropic, Gemini, Ollama. `readStream(url, datajson | null, onEvent({ event, data, id, json }), { method, headers, timeout, signal })` → Promise `{ status, data, headers, error }`. A stream can break after a 200, so success = 2xx AND `error === null`; errors: "network", "offline", "timeout", "abort", "callback", and for streamText "stream" (error event from the provider), "element". `pickText(json)`, `createEventParser(onEvent)` → `{ push(text) }`. Does not reconnect (use native `EventSource` for simple GET subscriptions). Never put an AI provider's API key in the browser: call your own backend. Docs: https://croot.js.org/docs/en/stream
+- `passkey.js` — (since 0.0.44; imports `api.js`) browser side of passkey (WebAuthn) sign-in. `passkeySupport()` → Promise `{ supported, platform, autofill }`; `registerPasskey(optionsUrl, verifyUrl, responseFunction | null, options?)` and `loginPasskey(...same, options.autofill)` POST for options JSON (bare or `{ publicKey }`), ask the browser, POST the credential JSON → Promise `{ status, data, headers, error, step: "options" | "browser" | "verify" }`, never rejects; success = `step === "verify"` and 2xx. Browser errors: "cancelled", "exists", "unsupported", "domain", "abort", "failed". Options `{ data, headers, verifyHeaders(data, headers), timeout, signal }`. The server MUST verify the signature with a WebAuthn library (go-webauthn, SimpleWebAuthn, py_webauthn). Docs: https://croot.js.org/docs/en/passkey
 - `cookie.js` — `setCookieWithExpireDay/Hour/Second`, `getCookie`, `deleteCookie`.
 - `storage.js` — `localStorage`/`sessionStorage` helpers with automatic JSON serialization: `setLocal`, `setLocalWithExpireDay/Hour/Second`, `getLocal`, `deleteLocal`, `setSession`, `getSession`, `deleteSession`. Blocked or full storage (private mode, strict privacy settings) never throws: getters return `null`, setters return `false` (`true` when saved), and one console warning is logged.
 - `debounce.js` — `debounce(fn, delay)` and `throttle(fn, delay)`. Call once outside the event handler to get the wrapped function; don't call it inside the handler itself.
 - `toast.js` — dependency-free notifications: `toast(message, type?, duration?)` and shortcuts `toastSuccess`/`toastError`/`toastWarning`/`toastInfo`. Returns a `dismiss()` function; `duration: 0` disables auto-dismiss. Injects its own `<style>` once at the start of `<head>` — no separate CSS import needed; colors use the croot.css `--croot-success`/`--croot-danger`/`--croot-warning`/`--croot-info` variables (dark mode with croot.css). The container is an `aria-live="polite"` region and error toasts are `role="alert"`; toasts shown within 100 ms of the container being created are appended after that delay.
+- `combobox.js` — (since 0.0.44) searchable `<select>`, use INSTEAD of Select2/Choices. `initCombobox(id, { source?, minLength = 1, delay = 250, limit = 100, placeholder, texts })` on the ID of a `<select>` (not an input) → `{ input, open(), close(), refresh(), remove() } | null`. The `<select>` keeps the value and fires `input`/`change`, so `serializeForm`, `form.js` and submit work unchanged; `multiple`, `<optgroup>`, `disabled`, `required`, `<option value="">` (= placeholder, clearable) come from the HTML. Server options: `source: async (query, { signal }) => [{ value, label, group?, disabled? }] | null` (null = failed). Call `refresh()` after setting `select.value` from code. No free-text tagging. Built-in texts are Indonesian; override with `texts` (`empty`, `loading`, `error`, `clear`, `selected`, `placeholder` strings; `minLength(n)`, `more(shown, total)`, `count(n)`, `remove(label)` functions). Docs: https://croot.js.org/docs/en/combobox
 - `router.js` — (since 0.0.33) single-page app router, standalone (does not import element.js): `startRouter(routes, { mode: "hash"|"history", base, outlet, notFound, links = "nav a[href]", focus, onError })` → `{ navigate(path, { replace }) (Promise, never rejects), href(path), current() → { path, params, query, pattern } | null, stop() }`. routes `{ "/mahasiswa/:id": view }`; view = `fn(ctx)` returning an HTML string / Node / undefined (may be async), a URL string of an HTML fragment, or `{ html, run }`; `ctx = { path, params, query: URLSearchParams, pattern, signal }`. Routes with fewer params win (`/mahasiswa/baru` before `/mahasiswa/:id`); a stale async result is ignored and its signal aborted. Hash mode (default) ignores hashes not starting with `/` (skip links). History mode intercepts same-origin in-base `<a>` clicks (not `target`, `download`, modifier keys). After navigation: focus on the first `<h1>` in outlet, title announced via `role="status"`, `aria-current="page"` on matching links.
 - `table.js` — (since 0.0.33) data table replacing jQuery DataTables: `createTable(id, { columns: [{ key, label, format(value, row) → text | Node, sortable, className }], rows | source({ page, pageSize, sort, query }) → { rows, total } | null, pageSize = 10 (0 = all), pageSizes = [10, 25, 50, 100], search, sort: { key, dir }, caption, label, tableClass, texts })` → `{ setRows(rows), refresh(), ready, getState(), remove() } | null`. Real `<table>`; cells are inserted as text (never HTML); Indonesian natural sort (Intl.Collator), empty values last; sort/search use raw `row[key]`, not `format`; `aria-sort`, labelled search, `role="status"` row count ("Menampilkan 1–10 dari 57"); server mode debounces search 300 ms and drops late responses.
-- `chart.js` — (since 0.0.33) hand-written SVG charts, NOT Chart.js (different API): `createChart(id, { type: "bar"|"line"|"donut", labels, series: [{ name, values }], title, description, stacked, format, colors, height = 300 })` → `{ element, update(changes), remove() } | null`; `niceScale(min, max, maxTicks = 5)` → `{ min, max, step, ticks }`. `null` in values = no data; donut uses the first series. Width follows the container (ResizeObserver redraw); id-ID number format; palette `--croot-chart-1..8` on `.crootjs-chart` (light/dark); more than 8 series throws for bar/line, donut folds extras into "Lainnya". Accessible: svg `role="img"` + title/desc, visually-hidden data table, legend for 2+ series, tooltip on hover and on keyboard focus (one tab stop; arrows/Home/End/Esc, aria-live).
+- `chart.js` — (since 0.0.33) hand-written SVG charts, NOT Chart.js (different API): `createChart(id, { type: "bar"|"line"|"donut", labels, series: [{ name, values }], title, description, stacked, horizontal, format, colors, height = 300 })` (`horizontal: true`, since 0.0.44: horizontal bars for long labels, which wrap and are never cut; height follows the content and `height` is the minimum) → `{ element, update(changes), remove() } | null`; `niceScale(min, max, maxTicks = 5)` → `{ min, max, step, ticks }`. `null` in values = no data; donut uses the first series. Width follows the container (ResizeObserver redraw); id-ID number format; palette `--croot-chart-1..8` on `.crootjs-chart` (light/dark); more than 8 series throws for bar/line, donut folds extras into "Lainnya". Accessible: svg `role="img"` + title/desc, visually-hidden data table, legend for 2+ series, tooltip on hover and on keyboard focus (one tab stop; arrows/Home/End/Esc, aria-live).
 - `markdown.js` — (since 0.0.33) Markdown → safe HTML: `markdownToHTML(markdown, { headingIds, idPrefix, linkTarget, linkRel })` → string; `renderMarkdown(id, markdown, options)` sets innerHTML and returns the HTML; `getMarkdown(url, responseFunction, { ...options, timeout = 15000, signal })` → Promise `{ status, data: html, markdown, error }`, never rejects. CommonMark/GFM subset: ATX/setext headings, emphasis, `~~del~~`, code spans, fenced code (`class="language-x"`), indented code, nested quotes, nested/task lists, GFM tables (via `align` attribute), links, images, `<autolinks>`. ALL raw HTML is escaped (no option to allow it); href/src only http(s)/mailto/tel/relative/#. Not supported: raw HTML, reference links, bare-URL autolinks, footnotes.
 - `qr.js` — (since 0.0.33) QR code generator written from scratch: `renderQR(id, text, options?)` → the `<svg>` element; `qrSVG(text, options?)` → SVG string (one path); `qrMatrix(text, options?)` → `boolean[][]` (no margin). Options `ecc` ("L"|"M" default|"Q"|"H"), `margin` (modules, default 4), `color` ("#000"), `background` ("#fff", or "transparent"), `label` (aria-label, default the text). UTF-8 byte mode, smallest version 1–40 chosen automatically; text too long or a bad `ecc` throws RangeError. Size it with CSS (`svg { width: 12rem }`).
 - `openapi.js` — (since 0.0.36) OpenAPI 3.0/3.1 documentation viewer written from scratch; use it INSTEAD of Swagger UI / Redoc (about 11 KB gzipped vs ~460 KB). `renderOpenAPI(id, source, options?)` → Promise of `{ spec, element, remove() }` or `null` (missing element or load failure; the message is shown in the element; never rejects). `source` = URL of `openapi.yaml`/`.json` or a parsed spec object. Options: `tryIt` (true; "Try it" form sends real requests, so the API server must allow the page origin via CORS; tokens kept in memory only), `snippets` (true; per-operation CrootJS code: GET → `getJSON(url, fn)`, JSON POST/PUT → `postJSON`/`putJSON(url, body, fn)`, DELETE → `deleteJSON(url, body|undefined, fn)`, multipart → `uploadFile`, PATCH/other → `fetch`; bearer/apiKey sent via `{ headers }`), `server` (base URL override), `expand` (false), `timeout` (15000 ms), `texts` (UI strings, Indonesian by default, e.g. `{ tryIt: "Try it", send: "Send" }`), `onError(result)`. Operations are grouped by tag, filterable, deep-linkable as `#operationId`. Also `loadOpenAPI(source, { texts, timeout })` → `{ spec, error, message }` (error null | "network" | "timeout" | "http" | "parse" | "swagger2" | "version") and `openAPIExample(schema, spec?, direction = "response" | "request")`. Supports local `$ref` (cycles shown, not looped), `allOf` merged, `oneOf`/`anyOf`; bearer, OAuth2/OIDC (as bearer), apiKey in header/query. Not supported: external `$ref` files, per-path/per-operation `servers`, `webhooks`, HTTP basic, cookie apiKey, Swagger 2.0 (convert to 3.x first). A doc page is 4 files: `index.html` (croot.css + `<div id="docs">` + `<script type="module" src="index.js">`), `index.js` (`renderOpenAPI("docs", "./openapi.yaml")`), `style.css`, `openapi.yaml`. When writing a spec, give every operation `operationId`, `summary`, `tags`, add `example` values, put shared schemas in `components.schemas`, declare login in `components.securitySchemes`.
 - `yaml.js` — (since 0.0.36) small YAML 1.2 parser (core schema), loaded on demand by `openapi.js`; usable alone for config files: `parseYAML(text)` → value, or throws `SyntaxError` with `error.line`. Supports block/flow collections, quoted and block (`|`, `>`) scalars, comments, one document, `&anchor`/`*alias`, core `!!` tags. Rejects `<<` merge keys, other tags, `?` complex keys, multiple documents, duplicate keys, tab indentation. Use it instead of js-yaml.
 - `pwa.js` — (since 0.0.33) installable/offline apps, page side: `registerServiceWorker(url = "sw.js", { scope, onUpdate({ registration, activate }) })` → Promise `{ ok, registration, error: null|"insecure"|"unsupported"|"failed" }`, never rejects; https/localhost only; without `onUpdate` shows a built-in "new version" notice whose reload button activates the waiting worker and reloads. `onNetworkChange(callback(online))` → stop function. `isStandalone()` → boolean. `installButton(id, { onChoice(outcome) })`: the button stays `hidden` until `beforeinstallprompt` (Chromium only).
-- `serviceworker.js` — (since 0.0.33) classic script, NOT an ES module. A service worker must live on your own domain, so your `sw.js` does `importScripts("https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/serviceworker.min.js"); crootjsServiceWorker({ version, precache: [...], offlinePage?, maxEntries = 100, networkTimeout = 5000, name = "crootjs-pwa" })`. Versioned precache (other versions' caches deleted on activate); same-origin navigation network-first, then cache, then offlinePage; same-origin assets stale-while-revalidate; exact-version jsDelivr files cache-first. Ignores non-GET, Range requests, page `fetch()`/XHR and other domains. Change `version` on every deploy.
+- `serviceworker.js` — (since 0.0.33) classic script, NOT an ES module. A service worker must live on your own domain, so your `sw.js` does `importScripts("https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/min/serviceworker.js"); crootjsServiceWorker({ version, precache: [...], offlinePage?, maxEntries = 100, networkTimeout = 5000, name = "crootjs-pwa" })`. Versioned precache (other versions' caches deleted on activate); same-origin navigation network-first, then cache, then offlinePage; same-origin assets stale-while-revalidate; exact-version jsDelivr files cache-first. Ignores non-GET, Range requests, page `fetch()`/XHR and other domains. Change `version` on every deploy.
 - `geo.js` — reads geospatial data; GeoJSON (RFC 7946) for now. `getGeoJSON(url, responseFunction, tokenkey?, tokenvalue?)` fetches and validates; the callback is always called with `{status, data}` — `data` is a `FeatureCollection`, or `null` when the reply is not GeoJSON; `{status: 0, data: null}` on network failure, CORS rejection, or the 15s timeout. It sends no request headers unless a token is given, so (like `api.js`'s `getJSON` since 0.0.29, which only sends `Content-Type` with a body) it can read files from `raw.githubusercontent.com`, GitHub Pages, etc.; a GitHub file-page link (`github.com/<owner>/<repo>/blob/<ref>/<path>`) is rewritten to its raw URL automatically. `readGeoJSONFile(id, responseFunction)` reads the file chosen in an `<input type="file">` and calls back with the `FeatureCollection` or `null`. `parseGeoJSON(input)` takes a JSON string or object and normalizes a FeatureCollection, a single Feature, a bare geometry, or an array of Features/geometries into a `FeatureCollection` whose features always have an object `properties` (never `null`; `geometry` may be `null`); returns `null` for non-GeoJSON input, and skips (and logs) invalid items inside a collection. Helpers accept any of those shapes: `getBBox` → `[minLng, minLat, maxLng, maxLat]` or `null`, `getCenter` → bbox center `[lng, lat]` or `null`, `getPropertyKeys` → unique property names, `getCoordinates` → flat array of positions, `toLatLng([lng, lat])` → `[lat, lng]`. GeoJSON positions are `[longitude, latitude]`; Leaflet and Google Maps want `[latitude, longitude]`.
-- `map.js` — interactive slippy map written from scratch (no Leaflet or other map library; injects its own `<style>`): raster tile basemap plus GeoJSON drawn as SVG, with drag, wheel/pinch/double-click zoom, zoom buttons, keyboard, popups. Every function takes the container element's ID first; the container must have a CSS height. `createMap(id, options?)` — options `center` (`[lng, lat]`, default Indonesia), `zoom`, `minZoom`, `maxZoom`, `tiles` (URL template with `{z}`/`{x}`/`{y}`, plus optional `{s}` subdomain, `{r}` = `@2x` on retina screens, `{-y}` = TMS row; or an object `{ getTile(z, x, y) => Promise<Blob | URL string | null> }`, e.g. a PMTiles archive from `mapoffline.js` or `cachedTiles()` from `mapcache.js` — since 0.0.30 such an object may carry `attribution` (used when the `attribution` option is absent), and one whose `url` equals the default OSM template gets the OSM attribution; default OpenStreetMap, whose attribution is then shown automatically; `false` = no basemap), `attribution` (text, DOM node for links, or an array of them), `attributionPrefix` (default `true`: the attribution starts with a "CrootJS" link to croot.js.org; `false` drops it), `maxNativeZoom` (highest zoom the tile server has; above it those tiles are scaled up, so `maxZoom` may be higher), `labels` (URL template or array of them for transparent label tiles drawn over `tiles`, e.g. satellite + labels = hybrid), `subdomains` (default `"abc"`), `errorTiles` (image URL for tiles that fail to load), `zoomControl`, `scrollZoom`. `setTiles(id, tiles?, options?)` swaps the basemap (same options as createMap's tile options, which reset to defaults when omitted; plus `minZoom`/`maxZoom`, which are kept when omitted) without recreating the map: layers, markers, open popup and view stay, and old tiles stay until the new ones load. `setZoomRange(id, minZoom?, maxZoom?)` changes the allowed zoom range at any time (null/undefined keeps that bound; the current zoom is clamped, +/- buttons update). `addGeoJSON(id, geojson, options?)` draws anything `parseGeoJSON` accepts and returns a `remove()` function; options `style` (object or `(feature) => object` with `stroke`, `strokeWidth`, `strokeOpacity`, `strokeDasharray` (`"6 4"` or `[6, 4]`, screen pixels), `lineCap`, `lineJoin`, `fill`, `fillOpacity`, `radius`), `popup` (`(feature) => string | DOM node | null`, or `false`; default lists the feature's `properties`; strings are inserted as text, never HTML), `hoverStyle` (style merged on while the mouse is over a feature), `tooltip` (`(feature) => string | DOM node | null`, follows the cursor; mouse only), `label` (property name or `(feature) => text`; placed at the point, the middle of a line's length, or a polygon's centroid; labels that collide with earlier ones are hidden — top layer first, then feature order), `labelOptions` (`{ minZoom, maxZoom, className, overlap }`), `name` (adding a layer with an existing name replaces that layer), `minZoom`/`maxZoom` (layer only shown in that zoom range), `order` (stacking, higher on top, default 0, ties by insertion), `visible` (`false` = added hidden), `attribution` (added to the map's attribution while the layer exists), `renderer` (`"canvas"` = whole layer drawn on one canvas instead of one SVG element per shape — for thousands of lines, especially on phones; style incl. dashes, popup, hoverStyle, tooltip, labels and onMapClick still work, hit-testing is computed from the geometry; canvas layers always sit below all SVG layers, `order` only sorts them among themselves), `simplify` (Douglas-Peucker tolerance in screen pixels per zoom level, e.g. `1`; default 0 = off; SVG and canvas). The returned `remove()` also has `remove.show()`, `remove.hide()`, `remove.setStyle(style)`, `remove.setOrder(order)`. Named layers: `showLayer(id, name)`, `hideLayer(id, name)` (closes its popup/hover), `setLayerStyle(id, name, style)`, `setLayerOrder(id, name, order)`, `removeLayer(id, name)`, `getLayers(id)` → `[{ name, visible, order }]` bottom to top. `fitMap(id, geojsonOrBBox, padding?)` (padding: number or `{ top, right, bottom, left }`, missing sides 24), `setMapView(id, center, zoom?)`, `getMapView(id)` → `{center, zoom}`, `onMapClick(id, (position, feature) => ...)` (`position` is `[lng, lat]`, `feature` is the clicked GeoJSON feature or `null`; drags don't count), `onMapContextMenu(id, (position, feature, detail) => ...)` (right-click, ~0.5 s touch long-press, or Menu/Shift+F10 on the focused map — then `position` is the map center; `detail = { point: [x, y], keyboard }`; while any listener exists the browser's own menu is suppressed on the map except inside popups/controls; returns `stop()`), `showPopup(id, position, content)`, `closePopup(id)`, `clearMap(id)` (removes all GeoJSON layers), `removeMap(id)`. All positions are `[longitude, latitude]`, same as GeoJSON — no flipping. `map.js` re-exports every `geo.js` function, so a page that shows a map imports from `map.js` only. Also `onMapMove(id, ({center, zoom}) => ...)` (every frame while the view changes; returns `stop()`; wrap in `debounce` for data loading), `getMapBounds(id)` → visible `[minLng, minLat, maxLng, maxLat]`, `mapToPoint(id, position)` / `pointToPosition(id, point)` (pixels from the map's top-left corner), `addMapControl(id, element, corner?)` (`"top-left"`, `"top-right"` default, `"bottom-left"`, `"bottom-right"`; returns `remove()`). The map modules inject their default `<style>` at the START of `<head>`, so page CSS overrides it without `!important` (e.g. `.crootjs-marker-label`, `.crootjs-cluster`). Add-on modules must NOT import `map.js` (a page usually loads `map.min.js`, so `import "./map.js"` would load a second copy with its own map registry); they use the interface `createMap` attaches to the container element instead: `document.getElementById(id).crootjsMap` = `{ root, overlay, underlay, toPoint, toPosition, getView, setView, panBy, onMove, onTap, addControl, showPopup, closePopup, setTiles, getLayers, setLayerVisible, setZoomRange, onClick, captureClick }` — `underlay` sits above the basemap and below the data; `onClick(fn)` = onMapClick returning `stop()`; `captureClick(fn)` routes clicks/double-clicks to `fn(position, "click" | "dblclick")` only (no popups, no double-click zoom, no onMapClick) until the returned `release()`.
+- `map.js` — interactive slippy map written from scratch (no Leaflet or other map library; injects its own `<style>`): raster tile basemap plus GeoJSON drawn as SVG, with drag, wheel/pinch/double-click zoom, zoom buttons, keyboard, popups. Every function takes the container element's ID first; the container must have a CSS height. `createMap(id, options?)` — options `center` (`[lng, lat]`, default Indonesia), `zoom`, `minZoom`, `maxZoom`, `tiles` (URL template with `{z}`/`{x}`/`{y}`, plus optional `{s}` subdomain, `{r}` = `@2x` on retina screens, `{-y}` = TMS row; or an object `{ getTile(z, x, y) => Promise<Blob | URL string | null> }`, e.g. a PMTiles archive from `mapoffline.js` or `cachedTiles()` from `mapcache.js` — since 0.0.30 such an object may carry `attribution` (used when the `attribution` option is absent), and one whose `url` equals the default OSM template gets the OSM attribution; default OpenStreetMap, whose attribution is then shown automatically; `false` = no basemap), `attribution` (text, DOM node for links, or an array of them), `attributionPrefix` (default `true`: the attribution starts with a "CrootJS" link to croot.js.org; `false` drops it), `maxNativeZoom` (highest zoom the tile server has; above it those tiles are scaled up, so `maxZoom` may be higher), `labels` (URL template or array of them for transparent label tiles drawn over `tiles`, e.g. satellite + labels = hybrid), `subdomains` (default `"abc"`), `errorTiles` (image URL for tiles that fail to load), `zoomControl`, `scrollZoom`. `setTiles(id, tiles?, options?)` swaps the basemap (same options as createMap's tile options, which reset to defaults when omitted; plus `minZoom`/`maxZoom`, which are kept when omitted) without recreating the map: layers, markers, open popup and view stay, and old tiles stay until the new ones load. `setZoomRange(id, minZoom?, maxZoom?)` changes the allowed zoom range at any time (null/undefined keeps that bound; the current zoom is clamped, +/- buttons update). `addGeoJSON(id, geojson, options?)` draws anything `parseGeoJSON` accepts and returns a `remove()` function; options `style` (object or `(feature) => object` with `stroke`, `strokeWidth`, `strokeOpacity`, `strokeDasharray` (`"6 4"` or `[6, 4]`, screen pixels), `lineCap`, `lineJoin`, `fill`, `fillOpacity`, `radius`), `popup` (`(feature) => string | DOM node | null`, or `false`; default lists the feature's `properties`; strings are inserted as text, never HTML), `hoverStyle` (style merged on while the mouse is over a feature), `tooltip` (`(feature) => string | DOM node | null`, follows the cursor; mouse only), `label` (property name or `(feature) => text`; placed at the point, the middle of a line's length, or a polygon's centroid; labels that collide with earlier ones are hidden — top layer first, then feature order), `labelOptions` (`{ minZoom, maxZoom, className, overlap }`), `name` (adding a layer with an existing name replaces that layer), `minZoom`/`maxZoom` (layer only shown in that zoom range), `order` (stacking, higher on top, default 0, ties by insertion), `visible` (`false` = added hidden), `attribution` (added to the map's attribution while the layer exists), `renderer` (`"canvas"` = whole layer drawn on one canvas instead of one SVG element per shape — for thousands of lines, especially on phones; style incl. dashes, popup, hoverStyle, tooltip, labels and onMapClick still work, hit-testing is computed from the geometry; canvas layers always sit below all SVG layers, `order` only sorts them among themselves), `simplify` (Douglas-Peucker tolerance in screen pixels per zoom level, e.g. `1`; default 0 = off; SVG and canvas). The returned `remove()` also has `remove.show()`, `remove.hide()`, `remove.setStyle(style)`, `remove.setOrder(order)`. Named layers: `showLayer(id, name)`, `hideLayer(id, name)` (closes its popup/hover), `setLayerStyle(id, name, style)`, `setLayerOrder(id, name, order)`, `removeLayer(id, name)`, `getLayers(id)` → `[{ name, visible, order }]` bottom to top. `fitMap(id, geojsonOrBBox, padding?)` (padding: number or `{ top, right, bottom, left }`, missing sides 24), `setMapView(id, center, zoom?)`, `getMapView(id)` → `{center, zoom}`, `onMapClick(id, (position, feature) => ...)` (`position` is `[lng, lat]`, `feature` is the clicked GeoJSON feature or `null`; drags don't count), `onMapContextMenu(id, (position, feature, detail) => ...)` (right-click, ~0.5 s touch long-press, or Menu/Shift+F10 on the focused map — then `position` is the map center; `detail = { point: [x, y], keyboard }`; while any listener exists the browser's own menu is suppressed on the map except inside popups/controls; returns `stop()`), `showPopup(id, position, content)`, `closePopup(id)`, `clearMap(id)` (removes all GeoJSON layers), `removeMap(id)`. All positions are `[longitude, latitude]`, same as GeoJSON — no flipping. `map.js` re-exports every `geo.js` function, so a page that shows a map imports from `map.js` only. Also `onMapMove(id, ({center, zoom}) => ...)` (every frame while the view changes; returns `stop()`; wrap in `debounce` for data loading), `getMapBounds(id)` → visible `[minLng, minLat, maxLng, maxLat]`, `mapToPoint(id, position)` / `pointToPosition(id, point)` (pixels from the map's top-left corner), `addMapControl(id, element, corner?)` (`"top-left"`, `"top-right"` default, `"bottom-left"`, `"bottom-right"`; returns `remove()`). The map modules inject their default `<style>` at the START of `<head>`, so page CSS overrides it without `!important` (e.g. `.crootjs-marker-label`, `.crootjs-cluster`). Add-on modules must NOT import `map.js` (a page usually loads `min/map.js`, so `import "./map.js"` would load a second copy with its own map registry); they use the interface `createMap` attaches to the container element instead: `document.getElementById(id).crootjsMap` = `{ root, overlay, underlay, toPoint, toPosition, getView, setView, panBy, onMove, onTap, addControl, showPopup, closePopup, setTiles, getLayers, setLayerVisible, setZoomRange, onClick, captureClick }` — `underlay` sits above the basemap and below the data; `onClick(fn)` = onMapClick returning `stop()`; `captureClick(fn)` routes clicks/double-clicks to `fn(position, "click" | "dblclick")` only (no popups, no double-click zoom, no onMapClick) until the returned `release()`.
 - `mapmarker.js` — add-on for `map.js` (create the map first): `addMarker(id, position, options?)` puts a pin (default), an image (`icon` + `size`), or your own DOM node (`element`) at `[lng, lat]`. Other options: `color`, `anchor` (`"bottom"` default, `"center"`, `"top"`, `"left"`, `"right"`, `"top-left"`, `"top-right"`, `"bottom-left"`, `"bottom-right"`), `offset` (`[dx, dy]` pixels, positive dy = down), `label` (always-visible text), `title`, `popup` (string or DOM node, shown on click), `onClick(position)`, `draggable`, `onDragEnd(position)`. Returns `{ getPosition(), setPosition(position), remove() }`. A click on a marker does not fire the map's `onMapClick`; dragging a non-draggable marker pans the map. `clearMap` does not remove markers.
 - `mapcontrol.js` — add-on for `map.js`: `addScaleBar(id, corner = "bottom-left")` (returns `remove()`), `locateUser(id, responseFunction?)` (browser geolocation once; draws a dot + accuracy circle, centers the map, zooming in to at least 16; calls back with `{ position: [lng, lat], accuracy }` in meters, or `null` when denied/unavailable/after 15s; HTTPS or localhost only), `addLocateButton(id, responseFunction?, corner = "top-left")` (button that runs `locateUser`; returns `remove()`). Live tracking: `trackUser(id, responseFunction?, options?)` watches the position continuously and returns `stop()`; the callback gets `{ position, accuracy, speed, heading, timestamp }` on every fix (`speed` m/s and `heading` degrees may be `null`), or `null` once if permission is denied (tracking then stops by itself). The map follows the position (`options.follow`, default `true`) until the user pans it manually; the marker keeps updating. `addTrackButton(id, responseFunction?, options?, corner = "top-left")` is a toggle button for it (returns `remove()`, which also stops tracking). `addBasemapControl(id, basemaps, options?)` — basemap picker; `basemaps` = `[{ name, tiles, labels, maxNativeZoom, subdomains, errorTiles, attribution, minZoom, maxZoom, thumbnail }]` (no `tiles` = OpenStreetMap), choosing one calls `setTiles`; options `style` (`"list"` radio panel, default, or `"cards"`: one picture card of the active basemap that opens a grid of cards, active one outlined in `--crootjs-map-accent`; card width `--crootjs-map-card-width`, default 92px), `selected` (index or name, default 0, applied immediately), `title`, `corner` (default `"top-right"`), `onChange(basemap)` (also fired by `setBasemap`), list-only `collapsed` (panel behind a toggle button), cards-only `trigger` (`"hover"`/`"click"`; default hover on `(hover: hover)` devices, click on touch; closes on outside click, Esc, after choosing), `columns` (default 3, max 2 at ≤ 640 px), `thumbnailCenter` `[lng, lat]` and `thumbnailZoom` (default: map center/zoom when the control is added). Card image = `thumbnail` URL, else the basemap's own tile containing `thumbnailCenter` at `thumbnailZoom` (same URL patterns, `maxNativeZoom` respected) with its `labels` tiles stacked on top. Cards are `<button aria-pressed>`, the opener has `aria-haspopup`/`aria-expanded`; dark mode via `prefers-color-scheme`; classes `.crootjs-map-cards`, `-cards-toggle`, `-cards-grid`, `.crootjs-map-card`, `-card-thumb`, `-card-name` are overridable by page CSS. `setBasemap(id, nameOrIndex)` switches through the last picker on that map so the radio/cards stay in sync; returns `true`/`false`. `addLayerControl(id, layers?, options?)` — checkboxes for named `addGeoJSON` layers; `layers` = names or `[{ name, label }]` (omitted/`null` = all named layers present at call time); options `title`, `corner`, `collapsed`, `onChange(name, visible)`; only toggles visibility, no redraw; checkbox state is read once, so a later `hideLayer` is not reflected. Both return `remove()`. `addCoordinateControl(id, options?)` shows the coordinate under the mouse; a click/tap pins it and shows a copy button (Clipboard API on HTTPS/localhost, otherwise the text is selected); options `format(position) => text` (hook for local grids/CRS; default `"lat, lng"` with `precision` 6 — note lat first), `corner` (default `"bottom-left"`), `onClick(position, text)`; returns `remove()`. `addContextMenu(id, items, options?)` right-click / long-press / Menu-key menu: `items` = array or `(position, feature) => array` called on every open (`feature` = GeoJSON feature under the pointer or `null`; empty array = no menu); an item is `{ label, onClick(position, feature), icon (text, `<svg>` string, or Node), disabled, danger, title, items (submenu) }`, `"-"` = separator (leading/trailing/double ones dropped), falsy entries skipped (`feature && {...}`), and built-in strings `"coordinates"` (shows `lat, lng`, copies on select; options `precision` 6 / `format(position)`), `"center"`, `"zoom-in"`, `"zoom-out"`; `options.onOpen(position, feature)`; closes on select, Esc/Tab, outside click, or map move; arrow keys/Home/End/Enter, ArrowRight/Left for submenus; flips at viewport edges; one menu per page (the last handler wins), appended to `<body>`; classes `.crootjs-map-menu`, `-menu-item`, `-menu-danger`, `-menu-icon`, `-menu-label`, `-menu-arrow`, `-menu-separator`; returns `{ close(), remove() }`. `addFullscreenButton(id, corner = "top-left")` toggles fullscreen on the map container (Fullscreen API, or a fixed full-window fallback on iPhone Safari; Esc exits); returns `remove()`.
 - `mapcluster.js` — add-on for `map.js`: `addCluster(id, geojson, options?)` draws the Point/MultiPoint features of very large datasets as count bubbles that split as the map zooms in (grid clustering per zoom level; only clusters in view have DOM elements, so 100,000 points stay fluid). Options: `radius` (px, default 60), `color`, `popup` (`(feature) => string | DOM node | null`, or `false`; default lists the feature's `properties`), `onClick(feature)` for single points. Clicking a bubble zooms just far enough to split it; a bubble whose points share one position lists its members in a popup instead. Returns `remove()`; `clearMap` does not remove clusters. Non-point features are ignored (draw them with `addGeoJSON`).
@@ -81,7 +92,7 @@ Claude Code picks it up automatically on later runs).
 - `mapoffline.js` — add-on for `map.js` (imports `mapvector.js`): basemap from a single PMTiles v3 file with raster tiles (PNG/JPEG/WebP/AVIF) or, since 0.0.30, vector tiles (MVT, drawn in the browser by `mapvector.js`; default style for the Protomaps basemap schema, sharp overzoom). `openPMTiles(urlOrFileOrBlob, responseFunction?, options?)` (options for vector files only: `language` e.g. "id" to use `name:id`, `style` rules, `tileSize = 512`, `overzoom = 4`) → also a Promise of `archive` or null (+ error string): URLs are read with HTTP Range requests; servers that ignore Range or serve it wrongly (GitHub Pages gzips .pmtiles and cuts ranges from the compressed bytes) fall back to fetching the whole file once, with a console warning — host large files on R2/S3/nginx, File/Blob from `<input type="file">` works fully offline. `archive = { getTile(z, x, y) → Promise<Blob | null>, minZoom, maxZoom (for vector files includes the overzoom), fileMaxZoom, bounds, center, centerZoom, tileType ("mvt" for vector), metadata, attribution (plain text; HTML tags stripped; map.js uses it automatically) }` and is passed directly as `tiles` to `createMap`/`setTiles` (raster: use `maxNativeZoom: archive.maxZoom` to overzoom; vector: `maxZoom: archive.maxZoom`). Directory compression: none or gzip (not brotli/zstd). Also exports `tileId(z, x, y)` (Hilbert tile id).
 - `mapcache.js` — (since 0.0.30) add-on for `map.js`: `cachedTiles(template = OpenStreetMap, { name = "crootjs-tiles", maxAge = 7 days, maxTiles = 5000, subdomains, attribution })` returns a tile source object for `tiles` in `createMap`/`setTiles`: every viewed tile is stored in Cache Storage and served from there when fresh, refetched when older than `maxAge`, and the stored one is used when offline or the server fails. No service worker (it must live on your own domain); the page itself must still load offline by other means. HTTPS/localhost only (elsewhere it falls back to plain URLs with a warning). Tile server must allow CORS (OSM and Esri do). Methods: `count()`, `clear()`, `downloadArea([minLng, minLat, maxLng, maxLat], minZoom, maxZoom, onProgress?(done, total))` → `{ total, saved, failed, error }` — max 10000 tiles, REFUSED for tile.openstreetmap.org (OSM policy forbids bulk downloads; use your own tile server). OSM attribution is added automatically by map.js (a tile source object with `url` = the OSM template gets it; any tile source object may also carry `attribution`).
 - `mapvector.js` — (since 0.0.30) draws Mapbox Vector Tiles into PNG Blobs in the browser so `map.js` shows them like raster tiles; used automatically by `mapoffline.js`. `decodeMVT(Uint8Array)` → `{ layerName: { extent, features: [{ type: 1 point | 2 line | 3 polygon, properties, geometry: [[[x, y], ...], ...] }] } }`. `renderVectorTile(layers, zoom, area?, { style, size = 512, language, background })` → Promise<Blob>; `area = { scale, dx, dy }` draws part of a lower-zoom tile (overzoom). `DEFAULT_VECTOR_STYLE` = array of rules for the Protomaps basemap schema (old `pmap:kind` and new `kind`); unknown schemas get a generic style. Rule keys: `layer`, `type` ("fill" | "line" | "label"), `filter(properties, zoom)`, `minZoom`, `maxZoom`, `color`, `width` (px at 256-px tiles, or `(zoom) => number`), `casing`, `dash`, `outline`, `size`, `bold`, `halo`; later rules draw on top. Labels only for points (no road names along lines); labels crossing the tile edge are skipped.
-- `mapmodel.js` — add-on for `map.js` (imports and RE-EXPORTS `model3d.js`): a glTF/GLB model at its location on the map, true-to-scale in meters, seen obliquely from the south. `addModel(id, [lng, lat], urlOrFileOrArrayBuffer, { heading = 0 (degrees clockwise from north), pitch = 50 (degrees above the horizon), scale = 1 (meters per model unit), minZoom = 13 (hidden below), onClick(hit) (clicks within 8 px still count), responseFunction(info, error) })` → `{ setPosition([lng, lat]), setHeading(deg), viewerId, loaded (Promise), remove() }`. The model origin (0,0,0) sits on the point; axes: +Y up, -Z north, +X east. Use model3d functions on it (`setPartColor(model.viewerId, ...)`, `highlightPart`) imported FROM mapmodel.js — a separately imported model3d.min.js is another module instance that doesn't know the viewer. One WebGL context per model (browsers allow ~8-16).
+- `mapmodel.js` — add-on for `map.js` (imports and RE-EXPORTS `model3d.js`): a glTF/GLB model at its location on the map, true-to-scale in meters, seen obliquely from the south. `addModel(id, [lng, lat], urlOrFileOrArrayBuffer, { heading = 0 (degrees clockwise from north), pitch = 50 (degrees above the horizon), scale = 1 (meters per model unit), minZoom = 13 (hidden below), onClick(hit) (clicks within 8 px still count), responseFunction(info, error) })` → `{ setPosition([lng, lat]), setHeading(deg), viewerId, loaded (Promise), remove() }`. The model origin (0,0,0) sits on the point; axes: +Y up, -Z north, +X east. Use model3d functions on it (`setPartColor(model.viewerId, ...)`, `highlightPart`) imported FROM mapmodel.js — a separately imported min/model3d.js is another module instance that doesn't know the viewer. One WebGL context per model (browsers allow ~8-16).
 - `mapheat.js` — add-on for `map.js` (imports `geo.js`): heatmaps and coverage grids from point data, drawn on one canvas above the basemap and below `addGeoJSON` layers (included in `exportMapImage`). Data = GeoJSON (Point/MultiPoint only) or arrays `[lng, lat]` / `[lng, lat, value]`. `addHeatmap(id, data, options?)` — smooth density (quartic kernel, computed in Float32 on a coarse grid, then colored and upscaled); options `weight` (property name or `(feature) => number`; array: 3rd element; default 1; <= 0 skipped), `radius` (px, default 30) or `radiusMeters`, `max` (density = hottest; default: the highest density in view, like Google Maps), `scale` (`"linear"` default, `"sqrt"`, `"log"`), `gradient` (`{ 0..1: color }`, default blue→cyan→lime→yellow→red), `opacity` (0.8), `legend` (`true` or `{ title, corner, low, high }`, default corner `"bottom-right"`). `addGridMap(id, data, options?)` — points binned into `shape` `"square"` (default) or `"hex"` cells, each colored by its aggregated value (nPerf-style coverage); options `value` (property name or function; array: 3rd element; without it cells count points), `aggregate` (`"mean"` default with value, `"max"`, `"min"`, `"sum"`, `"count"`), `cellSize` (px on screen, default 32, re-binned per zoom level) or `cellMeters` (fixed on the ground, min 2), `breaks` (`[{ value, color, label? }]` ascending; a cell uses the last break with value <= its value, below the first uses the first color; default: equal intervals of the cell value range over `colors`, default 5 red→yellow→green, recomputed per zoom level with `cellSize`), `opacity` (0.7), `stroke`, `popup` (`(cell) => text | node`, or `false`; default value + count), `onClick(cell)`, `legend` (`true` or `{ title, corner }`). `cell` = `{ value, count, mean, min, max, sum, center: [lng, lat], color, label }`; clicks on `addGeoJSON` features win over cells. Both return `{ setData(data), setOptions(options), show(), hide(), remove() }` (`addGridMap` also `cellAt([lng, lat])` → the `cell` there at the shown zoom, or `null` — e.g. for `addContextMenu`, since grid cells are not GeoJSON features); while panning/zooming the old canvas is just translated/scaled and redrawn ~0.1 s after the map stops. Legend classes `.crootjs-heat-legend`, `-legend-title`, `-legend-row`, `-legend-swatch`, `-legend-bar`, `-legend-ends`. Use `addGridMap` with `value` for signal strength; a heatmap shows where measurements are dense, not where the signal is strong.
 - `maptools.js` — add-on for `map.js` (imports `geomeasure.js`): measuring, georeferenced images, PNG export. `addMeasureControl(id, options?)` adds distance and area buttons with a result box (Selesai/Hapus titik/Tutup buttons; `corner` default `"top-left"`, `onResult(result)`); returns `remove()`. `measure(id, "distance" | "area", responseFunction?, options?)` — click points on the map (clicks are captured: no popups, no onMapClick, no double-click zoom); finish with double-click, Enter or `finish()`, Backspace/`undo()` removes the last point, Esc/`stop()` cancels; keyboard since 0.0.30: map focused → crosshair at the center, arrows pan, Space adds a point, Enter finishes, results announced to screen readers; calls back once with `{ type, feature, length, area, text }` (`feature` = LineString or Polygon Feature, `length` meters (perimeter for area), `area` m², `text` e.g. `"1,25 km"` / `"2,45 ha · keliling 640 m"`) or `null` when cancelled; `options.onChange(result)` on every point; returns `{ finish, undo, stop }`; the drawing stays until `stop()` or a new measurement. `formatLength(m)`, `formatArea(m2)` (Indonesian decimal comma; m/km, m²/ha/km²). `addImageOverlay(id, url, options)` places an image above the basemap and below the data: `corners` = `[topLeft, topRight, bottomLeft]` as `[lng, lat]` (rotation/scale/skew), or `bounds` `[minLng, minLat, maxLng, maxLat]` + `rotation` (degrees clockwise around the center); `opacity`, `crossOrigin`, `alt`; returns `{ setCorners, setBounds(bounds, rotation), setOpacity, remove }`. PDFs must be converted to an image first. `exportMapImage(id, responseFunction, options?)` renders the current view to PNG: callback `(blob | null, { width, height, missingImages })`; includes basemap tiles (re-fetched with CORS; tiles from servers without CORS are skipped and counted — OSM and Esri allow it), image overlays, SVG and canvas layers, mapheat heatmaps and grids, feature labels, markers and their labels, mapcluster bubbles, the location dot, measurement drawings, scale bar, attribution; excludes popups and controls. Labels and HTML elements are drawn from their computed CSS: background-color, border, border-radius, padding, multi-line text, opacity, ::before/::after content, and text-shadow as a halo (replaced by a contrasting halo when the shadow color is too close to the text color); box-shadow, gradients/background images and rotated transforms are not drawn. Options `scale` (default devicePixelRatio), `attribution` (default true; required for OSM). `downloadMapImage(id, filename = "peta.png", responseFunction?, options?)` does the same and downloads the file.
 - `model3d.js` — 3D model viewer written from scratch (no Three.js; own GLB/glTF parser, mat4 math, GLSL shaders; WebGL2 with automatic WebGL1 fallback, no WebGPU; injects its own `<style>`). `createViewer(id, options?)` builds the viewer inside a container that must have a CSS height (options `background` CSS value, `autoRotate` deg/s that stops on touch, `fov` 45, `controls` false to lock the camera, `webgl` 1 to force WebGL1). `loadModel(id, source, responseFunction?)` — `source` = URL, File/Blob, or ArrayBuffer of `.glb`/`.gltf` (external `.bin`/images resolved relative to the URL); calls `responseFunction(info, error)` and also returns a Promise of `info = { parts: [names], triangles, bounds: { min, max, center, size } }` or `null` (error string, also console.warn); camera auto-fits. Parts = glTF nodes, found by node name (or mesh name); changes apply to the subtree and to every node with that name: `getParts(id)` → `[{ name, mesh, parent, depth, visible }]` in tree order, `setPartColor(id, name, cssColor | [r,g,b,a] | null)` (replaces texture; alpha < 1 = transparent; null resets), `setPartVisible(id, name, bool)`, `highlightPart(id, name | null)` (blue tint), `getPartTransform(id, name)` → `{ position, rotation: [x,y,z] degrees Euler XYZ, quaternion, scale }` relative to the parent, `setPartTransform(id, name, { position?, rotation? (3 = Euler degrees, 4 = quaternion), scale? (number or [x,y,z]) })`. `onModelClick(id, (hit) => ...)` — `hit = { part, mesh, path: [root..part names], position: [x,y,z], distance }` or `null` for background; drags don't count; returns `stop()`. Camera: `fitView(id, name? | [names])` (animated), `setCameraView(id, { yaw, pitch, distance, target }, animate = true)` (degrees; yaw 0 = from +Z, pitch -89..89), `getCameraView(id)`, `setAutoRotate(id, degPerSec)`. `clearModel(id)`, `removeViewer(id)`. Gestures: drag = rotate, right-drag/Shift-drag/two fingers = pan, wheel/pinch = zoom, double-click = focus point, arrows and +/- when focused. Supports node hierarchy (matrix or TRS), base color factor + texture (PNG/JPEG), COLOR_0, metallic/roughness/emissive factors, BLEND/MASK, double-sided, all accessor component types, interleaved and sparse accessors, KHR_materials_unlit, KHR_materials_emissive_strength, KHR_mesh_quantization; Draco (`KHR_draco_mesh_compression`, decoded by Google's official WebAssembly decoder that is only downloaded when such a model loads; `createViewer` option `dracoDecoder` = folder URL to self-host it, default https://www.gstatic.com/draco/versioned/decoders/1.5.7/), skinning up to 64 joints per mesh (or fewer if the GPU has few uniforms; more = bind pose with a warning; picking and bounds use the skinned positions; node animations play via model3dtools.js `playAnimation` and bend skinned meshes); NOT meshopt (load fails with a clear error), normal/occlusion/metal-rough textures, morph targets, KHR_texture_transform. Simple lighting (hemisphere ambient + camera-following directional + Blinn specular), not full PBR. Classes `.crootjs-3d` (background lives here), `.crootjs-3d-loading`, `.crootjs-3d-dragging`, `canvas.crootjs-3d-canvas`, `.crootjs-3d-overlay`. Add-ons reach the viewer via `element.crootjs3d` (`root`, `canvas`, `overlay`, `requestRender`, `onRender`, `onModel`, `camera()`, `toScreen`, `rayAt`, `raycast`, `findParts`, `isShown`, `boundsOf`, `getTransform`, `setTransform`, `getModel`, `readAccessor`, `update`, `setClip(plane, cap)`, `parseColor`) instead of importing model3d.js.
@@ -110,14 +121,14 @@ Claude Code picks it up automatically on later runs).
 
 ## Notes for coding agents
 
-- Always import from a pinned version tag, never `@latest`. Use `.min.js` for anything other than local debugging.
+- Always import from a pinned version tag, never `@latest`. Use `min/<module>.js` for anything other than local debugging. Never import from `jscroot/lib` (old name, unmaintained).
 - Put HTML, CSS, and JS in separate files; load JS as `<script type="module">`. See the convention above — this is not optional (only exception: the classic `integrity.js` for SRI, above).
 - `api.js` callbacks follow `(url, ..., responseFunction, tokenkey, tokenvalue)` — `responseFunction` is NOT the last argument for `getJSON`/`postJSON`/`putJSON`/`deleteJSON`; check the exact position per function above before generating calls.
 - `websocket.js`'s `openWebSocketSetId` is asynchronous (Promise-based) — it does not return a `WebSocket` synchronously.
 - A `404.html` next to every `index.html` (mandatory, https://croot.js.org/docs/conventions#6-a-404html-next-to-every-indexhtml): same folder as the site's index.html, absolute paths, `noindex`, plain message plus links to likely destinations.
 - No "AI look" (mandatory, https://croot.js.org/docs/conventions#5-no-ai-look): no gradients or gradient text, no glassmorphism/backdrop-filter, glows, blobs, hover lifts or scroll animations, no emoji as icons, no icons in colored circles, no three identical feature cards, no web fonts by default, no shadow + big radius on every card, no marketing copy or invented numbers. Start from croot.css (+ ui.css, themes.css, icons.css) and the page patterns at https://croot.js.org/examples/pola/; one accent color used sparingly; text plus color, never color alone.
-- No AI slop (mandatory, https://croot.js.org/docs/conventions#4-no-ai-slop): never invent a function, option, or parameter order — check it here first; use CrootJS instead of re-implementing it or adding Leaflet/Three.js/axios/jQuery/DataTables/Chart.js/marked/Swagger UI/js-yaml; no unused code, `TODO` stubs, or narrating comments; no fake content; handle only errors that can happen; stay in scope; real `<button>`/`<label>` HTML; verify in a browser (console clean, phone width) before saying it's done.
-- Type declarations for editor autocomplete on CDN imports: https://github.com/crootjs/lib/blob/main/crootjs.d.ts (copy next to `jsconfig.json`; declares every module for any version, `.js` and `.min.js`).
+- No AI slop (mandatory, https://croot.js.org/docs/conventions#4-no-ai-slop): never invent a function, option, or parameter order — check it here first; use CrootJS instead of re-implementing it or adding Leaflet/Three.js/axios/jQuery/DataTables/Select2/Chart.js/marked/Swagger UI/js-yaml; no unused code, `TODO` stubs, or narrating comments; no fake content; handle only errors that can happen; stay in scope; real `<button>`/`<label>` HTML; verify in a browser (console clean, phone width) before saying it's done.
+- Type declarations for editor autocomplete on CDN imports: https://github.com/crootjs/lib/blob/main/crootjs.d.ts (copy next to `jsconfig.json`; declares every module for any version, `.js`, `min/` and `.min.js`).
 - Every module is covered by browser tests in https://github.com/crootjs/lib/tree/main/tests (run at https://croot.js.org/lib/tests/).
 
 
@@ -138,9 +149,11 @@ Documentation for using CrootJS with an AI Companion and a human in the loop.
 
 Coming from **JSCroot**? Read [From JSCroot to CrootJS](migrasi): new import URLs, removed functions and their replacements, and changed behavior.
 
-Import every module from a pinned version, e.g. `https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.min.js`. In production use `.min.js` for **every** CrootJS import on a page, never mixed with `.js`: `api.min.js` and `storage.js` are different module URLs, so a module imported by both is loaded twice, each copy with its own state. Since 0.0.38 the `.min.js` files in every release import the `.min.js` of their sibling modules.
+Import every module from a version pinned to a **tag**. In production use the minified files in the `min/` folder (since 0.0.44), e.g. `https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js`, for **every** CrootJS import on a page. Never mix them with `api.js` or `api.min.js`: a different address is a different module, so a module imported by both is loaded twice, each copy with its own state.
 
-Pin to a **tag** (`@0.0.39`), not to a commit SHA from `main`. Our own `.min.js` files only exist in the release commits (on the `dist` branch, since 0.0.40); for a SHA from `main`, jsDelivr minifies on its own and its `api.min.js` imports `"./storage.js"` again.
+**Why not `api.min.js`?** The old names are still in every release, but for names ending in `.min.js` and `.min.css` jsDelivr sometimes serves a file it minified itself, and keeps doing so for that version (in 0.0.43: `storage.min.js` and `template.min.js`). Such a file still runs, but the browser rejects it when the page uses SRI hashes, and it imports `./storage.js` instead of `./storage.min.js`. Names in `min/` don't end in `.min`, so they aren't affected.
+
+The `min/` folder only exists in the release commits (`dist` branch), so pin to a tag (`@0.0.44`), not to a commit SHA from `main`.
 
 ### Loading faster with `modulepreload`
 
@@ -161,12 +174,13 @@ A browser only learns that a module needs another one after it has downloaded it
 | `mapmodel.js` | `model3d.js` | 1 |
 | `mapoffline.js` | `mapvector.js` | 1 |
 | `maptools.js` | `geomeasure.js`, `geo.js` | 2 |
+| `passkey.js` | `api.js`, `storage.js` | 2 |
 
-Add `<link rel="modulepreload">` in `<head>` for the modules you import **and** the ones in the "Also loads" column, with the same version and `.min.js` suffix. They are then all downloaded together from the start. Example for a page that imports `api.min.js`:
+Add `<link rel="modulepreload">` in `<head>` for the modules you import **and** the ones in the "Also loads" column, with the same version and folder. They are then all downloaded together from the start. Example for a page that imports `min/api.js`:
 
 ```html
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.min.js" integrity="sha384-FkrcJYDj82Td9axSh3O+A2TIpwCIg67PsrurLGMr5vk4KnL8c+zONZlBbaMEU0Cy">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/storage.min.js" integrity="sha384-I68UpwZkgCfB4R68KBk7oSjwdRZqI+8zHf73gCvG+J2YFk5fxD3kBQjgt45dGk0Z">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js" integrity="sha384-+cQUMvXQp7CzEhbZvzceX6f39jjOSSyfqbSDN1/TT7l3+CftFtcbSWXPjT296DQ9">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js" integrity="sha384-Eairu94HWY29lwaajnLHA66Ri1zM9X4cE5A/txaI+6y/YIAHo7FaOHdq01D2s9L+">
 <script type="module" src="index.js"></script>
 ```
 
@@ -176,15 +190,15 @@ The `integrity` attributes in the example are explained in the next section. `py
 
 ### Locking file contents with `integrity` (SRI)
 
-Pinning a version keeps the URL the same, not the content: what is behind `@0.0.41` still depends on jsDelivr and GitHub. With an SRI (Subresource Integrity) hash the browser hashes the downloaded file and refuses to run it when the hash doesn't match. Since 0.0.42 every release includes `integrity.json` (`https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/integrity.json`): sha384 hashes of every `.js`, `.min.js`, `.css`, and (since 0.0.43) `.min.css`, plus the modules each module imports.
+Pinning a version keeps the URL the same, not the content: what is behind `@0.0.41` still depends on jsDelivr and GitHub. With an SRI (Subresource Integrity) hash the browser hashes the downloaded file and refuses to run it when the hash doesn't match. Since 0.0.42 every release includes `integrity.json` (`https://cdn.jsdelivr.net/gh/crootjs/lib@<version>/integrity.json`): sha384 hashes of every file in the release, plus the modules each module imports. Only use hashes for files in `min/` (since 0.0.44) or the original `.js`/`.css`; `.min.js` and `.min.css` can be replaced by jsDelivr (see above).
 
-`integrity` on `<link rel="modulepreload">` alone is not enough: only Chromium rejects a changed file, Firefox and Safari still run the module loaded by `import`. All three enforce an import map with an `integrity` key, and that import map also covers imports inside modules (`api.min.js` imports `storage.min.js`). Install it from `integrity.js`, the first script in `<head>` and a **classic** one (the only exception to the [ES module rule](../conventions#2-javascript-must-be-loaded-as-an-es-module)):
+`integrity` on `<link rel="modulepreload">` alone is not enough: only Chromium rejects a changed file, Firefox and Safari still run the module loaded by `import`. All three enforce an import map with an `integrity` key, and that import map also covers imports inside modules (`min/api.js` imports `min/storage.js`). Install it from `integrity.js`, the first script in `<head>` and a **classic** one (the only exception to the [ES module rule](../conventions#2-javascript-must-be-loaded-as-an-es-module)):
 
 ```html
 <head>
   <script src="integrity.js"></script>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.min.js" integrity="sha384-FkrcJYDj82Td9axSh3O+A2TIpwCIg67PsrurLGMr5vk4KnL8c+zONZlBbaMEU0Cy">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/storage.min.js" integrity="sha384-I68UpwZkgCfB4R68KBk7oSjwdRZqI+8zHf73gCvG+J2YFk5fxD3kBQjgt45dGk0Z">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js" integrity="sha384-+cQUMvXQp7CzEhbZvzceX6f39jjOSSyfqbSDN1/TT7l3+CftFtcbSWXPjT296DQ9">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js" integrity="sha384-Eairu94HWY29lwaajnLHA66Ri1zM9X4cE5A/txaI+6y/YIAHo7FaOHdq01D2s9L+">
   <script type="module" src="index.js"></script>
 </head>
 ```
@@ -196,8 +210,8 @@ const map = document.createElement("script");
 map.type = "importmap";
 map.textContent = JSON.stringify({
     integrity: {
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.min.js": "sha384-FkrcJYDj82Td9axSh3O+A2TIpwCIg67PsrurLGMr5vk4KnL8c+zONZlBbaMEU0Cy",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/storage.min.js": "sha384-I68UpwZkgCfB4R68KBk7oSjwdRZqI+8zHf73gCvG+J2YFk5fxD3kBQjgt45dGk0Z"
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js": "sha384-+cQUMvXQp7CzEhbZvzceX6f39jjOSSyfqbSDN1/TT7l3+CftFtcbSWXPjT296DQ9",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js": "sha384-Eairu94HWY29lwaajnLHA66Ri1zM9X4cE5A/txaI+6y/YIAHo7FaOHdq01D2s9L+"
     }
 });
 document.currentScript.after(map);
@@ -205,9 +219,30 @@ document.currentScript.after(map);
 
 - List every module the page imports **and** the ones in the "Also loads" column (`openapi.js` also loads `yaml.js` and `markdown.js` when needed). A module missing from the list still loads, just unchecked; `bump-pins.py` reports it.
 - Put the same hash on `modulepreload`. Without it Chromium discards the preloaded copy and downloads the module again.
-- Modules need no `crossorigin` (they are always requested with CORS), but CSS does: `<link rel="stylesheet" href="…/croot.min.css" integrity="…" crossorigin="anonymous">`; without it the browser rejects a cross-origin stylesheet that has `integrity`. `.min.css` files are part of releases (and `integrity.json`) since 0.0.43; for 0.0.42 use `.css`, because its `.min.css` was minified by jsDelivr itself and its hash is not guaranteed to stay the same.
-- No need to write hashes by hand: write `integrity=""` or `"…/api.min.js": ""`, then run `bump-pins.py` (next section) to fill them in.
+- Modules need no `crossorigin` (they are always requested with CORS), but CSS does: `<link rel="stylesheet" href="…/min/croot.css" integrity="…" crossorigin="anonymous">`; without it the browser rejects a cross-origin stylesheet that has `integrity`.
+- No need to write hashes by hand: write `integrity=""` or `"…/min/api.js": ""`, then run `bump-pins.py` (next section) to fill them in.
 - Browsers that don't know `integrity` in import maps still load the modules, unchecked. If the page already has its own import map, add the `integrity` key there. The Draco decoder that `model3d.js` downloads from gstatic.com is not covered.
+
+### Sites with a strict Content-Security-Policy
+
+CrootJS uses no `eval` or `style` attributes. What to prepare for a CSP without `'unsafe-inline'`, for example:
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/gh/crootjs/; style-src 'self' https://cdn.jsdelivr.net/gh/crootjs/; connect-src 'self' https://api.example.com
+```
+
+**Module CSS.** Modules with their own look insert a `<style>` element, which is blocked. Since 0.0.44 the same CSS is available as `min/<module>.css`. Load it with the `id` `crootjs-<module>-style`; a module that finds that `id` doesn't insert its `<style>`:
+
+```html
+<link rel="stylesheet" id="crootjs-table-style" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/table.css">
+<link rel="stylesheet" id="crootjs-toast-style" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.css">
+```
+
+This applies to `chart.js`, `combobox.js`, `form.js`, `map.js`, `mapcluster.js`, `mapcontrol.js`, `mapdraw.js`, `mapheat.js`, `mapmarker.js`, `mapmodel.js`, `mapsearch.js`, `maptools.js`, `model3d.js`, `model3dtools.js`, `openapi.js`, `pwa.js`, `router.js`, `table.js`, `toast.js`. Load only what the page uses. With `integrity`, also add `crossorigin="anonymous"`.
+
+**Maps and 3D.** Add the tile server to `img-src` (also `data:` and `blob:` for `exportMapImage`). Draco-compressed models download a decoder from `https://www.gstatic.com`: allow it in `script-src` and `connect-src`, and add `'wasm-unsafe-eval'` to `script-src`.
+
+**SRI import map.** The import map installed by `integrity.js` counts as an inline script. When it is blocked, modules still run **unchecked**, and the only sign is a console message. Copy the `'sha256-…'` hash from that message into `script-src`, and update it with every version change. If your server uses nonces, just add `map.nonce = document.currentScript.nonce;` to `integrity.js`.
 
 ### Bumping versions with `bump-pins.py`
 
@@ -218,7 +253,7 @@ curl -fsSLO https://raw.githubusercontent.com/crootjs/lib/main/tools/bump-pins.p
 python3 bump-pins.py latest .     # or a specific version: python3 bump-pins.py 0.0.42 .
 ```
 
-Every `crootjs/lib@x.y.z` in `.html`, `.js`, `.md`, `.txt`, and `.json` files becomes the new version, and every `integrity` next to a CrootJS URL gets that version's hash (from `integrity.json`, or from the downloaded file for versions before 0.0.42). If one hash can't be fetched, no file is written. `latest` reads https://croot.js.org/lib/version.json.
+Every `crootjs/lib@x.y.z` in `.html`, `.js`, `.md`, `.txt`, and `.json` files becomes the new version, and every `integrity` next to a CrootJS URL gets that version's hash (from `integrity.json`, or from the downloaded file for versions before 0.0.42). If one hash can't be fetched, or a `.min.js` file with `integrity` turns out to be replaced by jsDelivr, no file is written. `latest` reads https://croot.js.org/lib/version.json.
 
 To get a pull request for every new version (like Dependabot), copy this workflow into your repo. In Settings → Actions → General, enable "Allow GitHub Actions to create and approve pull requests". Pull requests opened with `github.token` don't trigger other workflows, so your CI won't run on them automatically.
 
@@ -263,12 +298,15 @@ Per-module documentation for `crootjs/lib`:
 - [croot.css](css) — small, green CSS framework (~2 KB gzipped): plain HTML looks finished without classes, plus layout (`.container`, `.stack`, `.cluster`, `.grid`), cards, badges, alerts, navigation, dark mode, and theming through CSS variables; optional `icons.css` (49 icons, ~1.9 KB gzipped)
 - [ui.css, themes.css, tabs.js](ui) — optional app components (shell with sidebar, tabs, menus, accordion, summary numbers, switch, steps, and more), four themes with character (`kampus`, `kertas`, `kontras`, `niaga`), `initTabs`, and copy-ready [page patterns](https://croot.js.org/examples/pola/)
 - [form.js](form) — form validation with a message under each field, screen-reader friendly (`handleForm`, `validateForm`, `clearFormErrors`)
+- [combobox.js](combobox) — a `<select>` you can search by typing, multiple choice, and options from a server; replaces Select2 (`initCombobox`)
 - [router.js](router) — single-page app router: hash/history mode, `:id` params, query, 404 page, async handlers, focus and `aria-current` (`startRouter`)
 - [table.js](table) — data table: per-column sort, search, pagination, server mode; replaces jQuery DataTables (`createTable`)
-- [chart.js](chart) — hand-written SVG bar, line, and donut charts: round-number axes, Indonesian number format, dark mode, accessible data table and keyboard tooltips (`createChart`)
+- [chart.js](chart) — hand-written SVG bar (vertical and horizontal), line, and donut charts: round-number axes, Indonesian number format, dark mode, accessible data table and keyboard tooltips (`createChart`)
 - [markdown.js](markdown) — Markdown to safe HTML (raw HTML escaped, dangerous URLs rejected), render into an element, load `.md` files (`markdownToHTML`, `renderMarkdown`, `getMarkdown`)
 - [qr.js](qr) — QR codes as SVG, written from scratch (`renderQR`, `qrSVG`, `qrMatrix`)
 - [openapi.js](openapi) — API documentation from `openapi.yaml`/`.json`, a Swagger UI replacement, with `api.js` code and a try-it button per operation (`renderOpenAPI`, `loadOpenAPI`, `openAPIExample`); its YAML parser is `yaml.js` (`parseYAML`)
+- [stream.js](stream) — responses that arrive bit by bit: AI answers word by word, job progress, SSE over POST with headers (`streamText`, `readStream`)
+- [passkey.js](passkey) — sign in with fingerprint, face, or device PIN (WebAuthn) (`registerPasskey`, `loginPasskey`, `passkeySupport`)
 - [cookie.js](cookie) — set/get/delete cookies
 - [storage.js](storage) — set/get/delete data in localStorage & sessionStorage (with an optional expiry)
 - [debounce.js](debounce) — `debounce`/`throttle` to limit how often a function runs (search-as-you-type, scroll, etc.)
@@ -539,10 +577,10 @@ CrootJS is the successor of **JSCroot**. The modules come from the same code (`j
    // before
    import { getJSON } from "https://cdn.jsdelivr.net/gh/jscroot/lib@0.2.8/api.js";
    // after
-   import { getJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.min.js";
+   import { getJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js";
    ```
 
-   Always pin a version (`@0.0.33`). URLs without one (`jscroot/lib/api.js`, used in some old examples) can change at any time. Use `.min.js` in production.
+   Always pin a version (`@0.0.33`). URLs without one (`jscroot/lib/api.js`, used in some old examples) can change at any time. Use the files in `min/` in production.
 2. If your code comes from JSCroot **0.2.0 or older**, adjust the argument order and replace removed functions (tables below).
 3. Test the page, including with the server down or the network off: network failures behave differently now (see the last section).
 
@@ -1264,11 +1302,11 @@ It follows the same principles as the CrootJS JS modules: small and frugal (no f
 ## Usage
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/croot.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/croot.css">
 <link rel="stylesheet" href="style.css">
 ```
 
-Since 0.0.43 `croot.min.css` is minified by CrootJS itself and shipped in every release, so its content is fixed and its SRI hash is in `integrity.json` ([SRI](./#locking-file-contents-with-integrity-sri)); up to 0.0.42 jsDelivr minified it. Put your page CSS **after** it, although the order doesn't actually matter: every `croot.css` rule lives in `@layer croot`, and unlayered CSS always beats layers, so you can override anything without `!important`.
+The files in `min/` (since 0.0.44) are minified, and their SRI hashes are in `integrity.json` ([SRI](./#locking-file-contents-with-integrity-sri)). The old name `croot.min.css` still exists, but [jsDelivr sometimes replaces its content](./). Put your page CSS **after** it, although the order doesn't actually matter: every `croot.css` rule lives in `@layer croot`, and unlayered CSS always beats layers, so you can override anything without `!important`.
 
 Full showcase of every element and component: [croot.js.org/examples/css](https://croot.js.org/examples/css/). For application pages there are optional extras, [`ui.css` and `themes.css`](ui), and copy-ready [page patterns](https://croot.js.org/examples/pola/).
 
@@ -1349,8 +1387,8 @@ Gaps and column widths are set per element with variables:
 A small icon set in a separate file, `icons.css` (about 2 KB gzipped), replacing Boxicons or Font Awesome for dashboards. Pages without icons only need `croot.css`.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/croot.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/croot.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/icons.css">
 
 <button><span class="icon icon-download" aria-hidden="true"></span> Download</button>
 
@@ -1427,10 +1465,10 @@ Instead of starting from a blank page (and ending up with the typical AI look), 
 ## Usage
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/croot.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/ui.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/themes.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/croot.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/ui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/themes.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/icons.css">
 <link rel="stylesheet" href="style.css">
 ```
 
@@ -1514,7 +1552,7 @@ Dialogs (`<dialog>`) are already styled by croot.css; put their buttons in `<div
 ## `tabs.js`
 
 ```javascript
-import { initTabs } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/tabs.min.js";
+import { initTabs } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/tabs.js";
 
 const tabs = initTabs("detail-tabs");
 tabs.select(2); // switch to the third tab from code
@@ -1663,6 +1701,156 @@ The default messages are in Indonesian; the English meaning is given for referen
 
 - Validation in the browser is only for the user's convenience. The server must still check the data it receives.
 - `disabled` fields, buttons, and fields without a `name` are not validated.
+
+
+---
+
+Source: https://croot.js.org/docs/en/combobox
+
+# `combobox.js` Module Documentation
+
+*[Bahasa Indonesia](../combobox)*
+
+`combobox.js` (since 0.0.44) turns a plain `<select>` into a list you can search by typing: cities, study programs, or employees, when there are too many to scroll. It replaces Select2 and Choices, without jQuery or any dependency.
+
+The original `<select>` stays in the form and keeps the value. Submitting, `serializeForm`, `form.js` and `onChange` work as usual, and without JavaScript the page still has that `<select>`.
+
+For short lists (up to about ten options) a plain `<select>` is quicker to use, especially on phones.
+
+## Example
+
+```html
+<label for="city">City</label>
+<select id="city" name="city" required>
+  <option value="">Choose a city</option>
+  <option value="3273">Kota Bandung</option>
+  <option value="3205">Kabupaten Garut</option>
+</select>
+<script type="module" src="index.js"></script>
+```
+
+```javascript
+// index.js
+import { initCombobox } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/combobox.js";
+
+initCombobox("city");
+```
+
+Search ignores case and accents and matches all words in any order: "band kab" finds "Kabupaten Bandung".
+
+## `initCombobox(id, options)`
+
+`id` is the ID of the `<select>`. Returns `{ input, open(), close(), refresh(), remove() }`, or `null` (with a console warning) when the `<select>` doesn't exist.
+
+| Option | Default | Description |
+|---|---|---|
+| `source` | – | Async function for options from a server, see below |
+| `minLength` | `1` | Number of letters before `source` is called; `0` = as soon as it opens |
+| `delay` | `250` | Milliseconds to wait for typing to stop before searching |
+| `limit` | `100` | Number of options drawn at once; the rest is reached by typing |
+| `placeholder` | text of `<option value="">` | Placeholder of the box |
+| `texts` | – | Replacements for the built-in Indonesian texts, see below |
+
+Taken from the HTML:
+
+- `<option value="">` means "nothing chosen": it is left out of the list and its text becomes the placeholder. When the `<select>` isn't `required`, there is a × button to clear the choice.
+- `multiple` gives a multiple choice (below).
+- `<optgroup>`, `<option disabled>`, `disabled`, `required` and `<label for>` all apply.
+
+What it returns:
+
+- `refresh()`: call it after changing `select.value` from code (browsers don't report such changes). Added or removed `<option>`s, `disabled`, and `form.reset()` are picked up automatically.
+- `open()`, `close()`: open (and focus) and close the list.
+- `remove()`: puts the `<select>` back as it was.
+- `input`: the text box element.
+
+Every choice the user makes fires `input` and `change` on the `<select>`:
+
+```javascript
+import { onChange } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js";
+
+onChange("city", select => console.log(select.value));
+```
+
+## Multiple Choice
+
+```html
+<label for="topics">Topics</label>
+<select id="topics" name="topics" multiple>
+  <option>Mathematics</option>
+  <option>Statistics</option>
+</select>
+```
+
+Chosen items appear above the box, each with a remove button. The list stays open so several can be picked in a row; Backspace in an empty box removes the last one.
+
+## Options from a Server
+
+`source(query, { signal })` returns an array of `{ value, label, group, disabled }` (the last two optional), or `null` on failure. `signal` is aborted as soon as the user types again; pass it to `getJSON` so old requests don't load the server. Old answers that arrive late are always dropped.
+
+```javascript
+import { getJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js";
+import { initCombobox } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/combobox.js";
+
+initCombobox("employee", {
+    minLength: 2,
+    source: async (query, { signal }) => {
+        const { status, data } = await getJSON(`https://api.example.com/employees?search=${encodeURIComponent(query)}`, null, { signal });
+        return status === 200 ? data.map(person => ({ value: person.id, label: person.name })) : null;
+    }
+});
+```
+
+The chosen item is added to the `<select>` as an `<option>`, so it is submitted with the form. For an initial value (an edit page), write `<option value="..." selected>` in the HTML.
+
+## Keyboard and Screen Readers
+
+Follows the ARIA 1.2 combobox pattern.
+
+| Key | Action |
+|---|---|
+| ↓ / ↑ | Opens the list, then moves through it (wraps, skips `disabled`) |
+| Alt+↓ / Alt+↑ | Opens / closes without moving |
+| PageDown / PageUp | Moves ten options |
+| Enter | Chooses. Doesn't submit the form while the list is open |
+| Esc | Closes only the list, not a surrounding `<dialog>` |
+| Tab | Goes to the next field; text that wasn't chosen is discarded |
+
+The number of results is announced once typing stops. The box takes its name from the `<select>`'s `<label>`.
+
+## With `form.js`
+
+Nothing to set up: the error message shows under the box, focus moves to the box, and the message disappears after a choice.
+
+## Texts and Appearance
+
+`texts` replaces some or all of the built-in texts:
+
+```javascript
+initCombobox("city", {
+    texts: {
+        placeholder: "Type to search",
+        empty: "No matches.",
+        loading: "Searching…",
+        error: "Could not load options.",
+        minLength: n => `Type at least ${n} letters.`,
+        more: (shown, total) => `Showing ${shown} of ${total}. Type to narrow down.`,
+        count: n => `${n} options.`,
+        clear: "Clear selection",
+        remove: label => `Remove ${label}`,
+        selected: "Selected"
+    }
+});
+```
+
+Colors follow the croot.css variables. Classes you can override: `.crootjs-combobox`, `.crootjs-combobox-list`, `.crootjs-combobox-option`, `.crootjs-combobox-active`, `.crootjs-combobox-chips`. On sites with a strict CSP, load `min/combobox.css` as described in [Content-Security-Policy](./#sites-with-a-strict-content-security-policy).
+
+The list is drawn in the top layer (`popover`), so containers with `overflow` and `<dialog>` don't clip it, and it moves above the box when there is little room below.
+
+## Notes
+
+- Adding new options that aren't in the list (tagging) isn't supported yet.
+- Example: [croot.js.org/examples/element/combobox/](https://croot.js.org/examples/element/combobox/).
 
 
 ---
@@ -1973,7 +2161,7 @@ createTable("projects", {
 
 ## Appearance
 
-`table.js` injects a small default style (classes `crootjs-table-*`) at the start of `<head>`, so your page CSS always wins. Its colours follow the [croot.css](../css) variables (`--croot-border`, `--croot-muted`) and it still looks tidy without croot.css. Inactive page buttons get the `secondary` class, which croot.css renders as an outlined button. The generated structure:
+`table.js` injects a small default style (classes `crootjs-table-*`) at the start of `<head>`, so your page CSS always wins. For a strict CSP, load `min/table.css` ([how](./#sites-with-a-strict-content-security-policy)). Its colours follow the [croot.css](../css) variables (`--croot-border`, `--croot-muted`) and it still looks tidy without croot.css. Inactive page buttons get the `secondary` class, which croot.css renders as an outlined button. The generated structure:
 
 ```html
 <div class="crootjs-table">
@@ -2063,7 +2251,8 @@ Creates a chart inside element `id` (usually an empty `<div>`). If that element 
 | `stacked` | `true` to stack the bars of several series instead of placing them side by side. `"bar"` only |
 | `format` | Function `number => text` for the tooltip, table, axis, and donut total. Defaults to `Intl.NumberFormat("id-ID")` |
 | `colors` | Array of CSS colors replacing the built-in palette, used in order per series (donut: per slice) |
-| `height` | Chart height in pixels. Default `300` |
+| `horizontal` | `true` for horizontal bars, suited to long labels (since 0.0.44). `"bar"` only, can be combined with `stacked` |
+| `height` | Chart height in pixels. Default `300`. For horizontal bars: the minimum height; by default it follows the content |
 
 ### `update(changes)`
 
@@ -2085,6 +2274,18 @@ Removes the chart with its legend, table, and size observer. The container eleme
 ## Chart Types
 
 - **Bar** (`"bar"`): vertical, always starting at zero so lengths are honest; negative values go below the zero line. Several series sit side by side per label, or stack with `stacked: true`. Bars are at most 24 px wide.
+- **Horizontal bar** (`"bar"` with `horizontal: true`): for long labels such as survey questions or department names. Labels are shown in full in a column on the left (at most 40% of the chart) and wrap onto several lines; they are never cut or skipped. The order from top to bottom follows `labels`, and the chart grows with the number of bars and label lines. Pointing at a label shows the tooltip too.
+
+```javascript
+createChart("survey", {
+    type: "bar",
+    horizontal: true,
+    title: "Average score per statement",
+    labels: ["The instructions were easy to understand", "There was enough time to answer every question"],
+    series: [{ name: "Score", values: [4.2, 3.6] }]
+});
+```
+
 - **Line** (`"line"`): one or more series. The value axis follows the data range (not forced to start at zero). Dots are drawn when labels are far enough apart; on highlight a vertical guide line and each series' dot appear.
 - **Donut** (`"donut"`): parts of a whole, with the total in the middle and percentages in the legend. Negative or missing values count as zero. If there are more slices than colors (8, or the length of `colors`), the first slices are shown up to one less than the number of colors and the rest are merged into a single "Lainnya" (Other) slice, because repeated colors make two slices look the same; sort your data first if you want the small ones merged.
 
@@ -2092,7 +2293,7 @@ A bar or line chart with more series than colors throws an `Error`. Merge series
 
 ## Size Follows the Container
 
-The chart width always equals its container's width. `chart.js` watches the container with `ResizeObserver` and redraws the SVG in real pixels whenever the width changes. This was chosen over a scaled `viewBox` because with `viewBox` the text shrinks on phones, whereas redrawing keeps text at 12 px and adapts the number of axis labels to the width (labels that do not fit are skipped). The height is fixed, from the `height` option.
+The chart width always equals its container's width. `chart.js` watches the container with `ResizeObserver` and redraws the SVG in real pixels whenever the width changes. This was chosen over a scaled `viewBox` because with `viewBox` the text shrinks on phones, whereas redrawing keeps text at 12 px and adapts the number of axis labels to the width (labels that do not fit are skipped). The height is fixed, from the `height` option, except for horizontal bars, which follow their content.
 
 A hidden container (`display: none`, width 0) is drawn once it becomes visible.
 
@@ -2113,7 +2314,7 @@ Or per chart with the `colors: ["#1d4ed8", "#b45309"]` option.
 
 Text, gridlines, gaps between segments, and the tooltip use croot.css variables (`--croot-text`, `--croot-muted`, `--croot-border`, `--croot-surface`, `--croot-focus`, `--croot-font`) with fallback values, so it works without croot.css. The 2 px gap between stacked segments and donut slices is `--croot-surface`, so place the chart on that background (e.g. inside a `.card`).
 
-The default styles are injected at the start of `<head>`, so your page CSS wins without `!important`. Classes you can override: `.crootjs-chart`, `.crootjs-chart-legend`, `.crootjs-chart-tooltip`, `.crootjs-chart-text`, `.crootjs-chart-grid`.
+The default styles are injected at the start of `<head>`, so your page CSS wins without `!important`. For a strict CSP, load `min/chart.css` ([how](./#sites-with-a-strict-content-security-policy)). Classes you can override: `.crootjs-chart`, `.crootjs-chart-legend`, `.crootjs-chart-tooltip`, `.crootjs-chart-text`, `.crootjs-chart-grid`.
 
 ## Accessibility
 
@@ -2324,7 +2525,7 @@ import { renderQR, qrSVG, qrMatrix } from "https://cdn.jsdelivr.net/gh/crootjs/l
 ```
 
 ```javascript
-import { renderQR } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/qr.min.js";
+import { renderQR } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/qr.js";
 
 renderQR("qr", "https://croot.js.org", { label: "QR code for croot.js.org" });
 ```
@@ -2399,7 +2600,7 @@ Four files in one folder, for example `docs-api/` in your backend's GitHub Pages
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Notes API Documentation</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/croot.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/croot.css">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="index.js"></script>
 </head>
@@ -2413,7 +2614,7 @@ Four files in one folder, for example `docs-api/` in your backend's GitHub Pages
 
 ```javascript
 // index.js
-import { renderOpenAPI } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/openapi.min.js";
+import { renderOpenAPI } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/openapi.js";
 
 renderOpenAPI("docs", "./openapi.yaml", {
     texts: { tryIt: "Try it", send: "Send", snippet: "CrootJS code", copy: "Copy" }
@@ -2485,7 +2686,7 @@ Every operation shows code ready to copy into a frontend:
 | `POST`, `PUT` with `multipart/form-data` | `uploadFile(url, "file", responseFunction, { field })` |
 | `PATCH`, other methods, non-JSON bodies | plain `fetch`, with a comment saying why |
 
-Path parameters become variables (`${id}`), query parameters are joined with `URLSearchParams`, and bearer/apiKey login is sent through the `{ headers }` option. When `openapi.js` is loaded from jsDelivr, the `api.js` import in that code uses the same version and suffix (`.min.js`).
+Path parameters become variables (`${id}`), query parameters are joined with `URLSearchParams`, and bearer/apiKey login is sent through the `{ headers }` option. When `openapi.js` is loaded from jsDelivr, the `api.js` import in that code uses the same version and folder (`min/`).
 
 ## "Try it" and CORS
 
@@ -2544,7 +2745,7 @@ Not supported yet: `$ref` to other files (shown as "`$ref` not found"), `servers
 The small YAML parser used by `openapi.js`, also usable on its own for configuration files. Turns YAML text into a JavaScript value, or throws a `SyntaxError` with the line number (also in `error.line`).
 
 ```javascript
-import { parseYAML } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/yaml.min.js";
+import { parseYAML } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/yaml.js";
 
 parseYAML("name: Sari\nhobbies: [reading, running]"); // { name: "Sari", hobbies: ["reading", "running"] }
 ```
@@ -2564,6 +2765,245 @@ Ask the AI (Claude, ChatGPT, and the like) to read https://croot.js.org/llms.txt
 - "From this `openapi.yaml`, write frontend functions with CrootJS `api.js` for every `operationId`."
 
 A complete live example: [examples/api/openapi](https://croot.js.org/examples/api/openapi/).
+
+
+---
+
+Source: https://croot.js.org/docs/en/stream
+
+# `stream.js` Module Documentation
+
+*[Bahasa Indonesia](../stream)*
+
+`stream.js` (since 0.0.44) reads a server response bit by bit while it arrives: AI model answers that appear word by word, logs, or progress of a long job. No dependencies.
+
+Three formats are recognized from `Content-Type`: Server-Sent Events (`text/event-stream`), JSON lines (`application/x-ndjson`), and plain text.
+
+Why not the browser's own `EventSource`? It can only GET, without headers, so it can't send a conversation (POST) or `Authorization`. For a simple GET subscription `EventSource` is still the right choice because it reconnects by itself; `stream.js` does not reconnect.
+
+> **Don't put an AI provider's API key in the browser.** Anyone can read it from the page's code. Make an endpoint on your server that keeps the key, checks the login, and passes the stream on.
+
+## Showing an AI Answer
+
+```html
+<form id="ask">
+  <label for="question">Question</label>
+  <textarea id="question" name="question" required></textarea>
+  <button type="submit">Send</button>
+  <button type="button" id="stop" class="secondary">Stop</button>
+</form>
+<div id="answer" aria-live="polite"></div>
+```
+
+```javascript
+import { handleForm } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/form.js";
+import { onClick } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js";
+import { markdownToHTML } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/markdown.js";
+import { streamText } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/stream.js";
+import { toastError } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js";
+
+let controller = new AbortController();
+
+handleForm("ask", async ({ question }) => {
+    controller.abort();   // the previous answer, if still running
+    controller = new AbortController();
+    const { status, error } = await streamText("answer", "https://api.example.com/ask", { question }, {
+        render: markdownToHTML,
+        signal: controller.signal
+    });
+    if (error === "abort") return;
+    if (status !== 200 || error) toastError("The answer is incomplete. Try again.");
+});
+
+onClick("stop", () => controller.abort());
+```
+
+`aria-live="polite"` in the HTML makes screen readers read the answer once when it is done, not word by word (`streamText` sets `aria-busy` while streaming).
+
+## `streamText(id, target_url, datajson, options)`
+
+Sends `datajson` (POST; `null` = GET) and writes the answer into element `id`. Returns a Promise of `{ status, data, headers, error, text }` that never rejects; `text` holds everything received, also when it stopped halfway.
+
+| Option | Description |
+|---|---|
+| `render` | Function text → HTML, e.g. `markdownToHTML`. Without `render` the answer is written as plain text. The result is inserted as HTML and model output can't be trusted, so only use a safe renderer |
+| `pick` | Function `(json, item) => text` for formats `pickText` doesn't know |
+| `onText` | Called with `(fullText, piece)` for every new piece, e.g. to scroll |
+| `method`, `headers`, `timeout`, `signal` | Same as `readStream` |
+
+Formats recognized without `pick`: OpenAI (Chat Completions and Responses) and compatible servers, Anthropic, Gemini, and Ollama. Events that aren't JSON are written as they are.
+
+## `readStream(target_url, datajson, onEvent, options)`
+
+The layer below `streamText`, for data that isn't answer text. `onEvent({ event, data, id, json })` is called for every event: `data` is the original text, `json` the result of `JSON.parse` or `null`.
+
+```javascript
+import { readStream } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/stream.js";
+
+const bar = document.getElementById("progress");   // <progress max="100">
+const { status, error } = await readStream("https://api.example.com/import", { file: "grades.csv" }, ({ event, json }) => {
+    if (event === "progress") bar.value = json.percent;
+});
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `method` | `POST`, or `GET` without `datajson` | |
+| `headers` | – | Extra headers, e.g. `{ Authorization: "Bearer " + token }` |
+| `timeout` | `60000` | Milliseconds **without any data** before it is cancelled; restarts with every piece of data |
+| `signal` | – | `AbortSignal` to stop it |
+
+### Results and failures
+
+A stream can break after the server answered 200, so check both: **complete = `status` 2xx and `error` `null`**.
+
+| `error` | Meaning |
+|---|---|
+| `null` | The stream ended. If `status` isn't 2xx, `data` holds the server's error body |
+| `"network"`, `"offline"` | The connection failed; `status` is 0 if the server never answered, otherwise its real status |
+| `"timeout"` | No data for `timeout` |
+| `"abort"` | Stopped through `signal` |
+| `"callback"` | Your `onEvent`, `render` or `pick` threw an error (logged in the console) |
+| `"stream"` | `streamText` only: the server sent an error event mid-stream (e.g. model overloaded); `data` holds that event |
+| `"element"` | `streamText` only: element `id` doesn't exist; no request was sent |
+
+## `pickText(json)` and `createEventParser(onEvent)`
+
+`pickText` takes the piece of answer text from one JSON event (`""` when the event carries no answer text, including model reasoning). `createEventParser` is a Server-Sent Events parser following the WHATWG standard; `push(text)` accepts chunks cut anywhere. Both are exported for your own use.
+
+## Server
+
+The server answers with `Content-Type: text/event-stream` and flushes every event:
+
+```
+data: {"choices":[{"delta":{"content":"Hello"}}]}
+
+data: [DONE]
+
+```
+
+Proxies such as nginx hold the response until it is complete; turn that off with the header `X-Accel-Buffering: no`. If the API is on another domain, enable CORS for the headers you send.
+
+Example: [croot.js.org/examples/api/stream/](https://croot.js.org/examples/api/stream/).
+
+
+---
+
+Source: https://croot.js.org/docs/en/passkey
+
+# `passkey.js` Module Documentation
+
+*[Bahasa Indonesia](../passkey)*
+
+`passkey.js` (since 0.0.44) handles the browser side of signing in with a **passkey** (WebAuthn): fingerprint, face, or device PIN, without a password or OTP. Passkeys are bound to the domain, so a fake site can't phish them. The module imports `api.js`.
+
+> **The signature must be verified on your server.** This module only carries data between the browser and your server. Use a proven server library, such as [go-webauthn](https://github.com/go-webauthn/webauthn) (Go), [SimpleWebAuthn](https://simplewebauthn.dev/) (Node.js), or [py_webauthn](https://github.com/duo-labs/py_webauthn) (Python). The flow is tested against py_webauthn.
+
+Requirements: the page is served over https (or `localhost`), and the server's `rpId` is the page's domain or a parent of it.
+
+## Registering a Passkey
+
+For a user who already signed in another way, from a button click:
+
+```javascript
+import { registerPasskey, passkeySupport } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/passkey.js";
+import { onClick } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js";
+import { toastError, toastSuccess } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js";
+
+const { platform } = await passkeySupport();
+document.getElementById("add-passkey").hidden = !platform;
+
+onClick("add-passkey", async () => {
+    const { status, step, error } = await registerPasskey("/passkey/register/start", "/passkey/register/finish");
+    if (step === "verify" && status === 200) toastSuccess("Passkey saved.");
+    else if (error === "exists") toastError("This device is already registered.");
+    else if (error !== "cancelled") toastError("Could not save the passkey. Try again.");
+});
+```
+
+## Signing In
+
+```javascript
+import { loginPasskey } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/passkey.js";
+import { onClick } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js";
+import { redirect } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/url.js";
+
+function done({ status, step }) {
+    if (step === "verify" && status === 200) redirect("/dashboard/");
+}
+
+onClick("passkey-login", () => loginPasskey("/passkey/login/start", "/passkey/login/finish", done));
+```
+
+### In the autofill suggestions
+
+Passkeys can also be offered right in the username field, without a button. Call this once when the page opens:
+
+```html
+<input id="username" name="username" autocomplete="username webauthn">
+```
+
+```javascript
+const { autofill } = await passkeySupport();
+if (autofill) loginPasskey("/passkey/login/start", "/passkey/login/finish", done, { autofill: true });
+```
+
+This request waits as long as the page is open. When the user clicks the sign-in button, the waiting request is cancelled automatically (its result is `error: "abort"`). Give the challenge a long enough lifetime on the server for this flow.
+
+## Flow and Server Endpoints
+
+`registerPasskey(optionsUrl, verifyUrl, responseFunction, options)` and `loginPasskey`, with the same arguments, take three steps:
+
+1. `POST optionsUrl` with `options.data` as the body (default `{}`). The server answers with `PublicKeyCredentialCreationOptionsJSON` (register) or `PublicKeyCredentialRequestOptionsJSON` (sign in), directly or inside `{ "publicKey": ... }` like go-webauthn.
+2. The browser asks for a fingerprint, face, or PIN.
+3. `POST verifyUrl` with `RegistrationResponseJSON` or `AuthenticationResponseJSON`. The server verifies the signature and, for signing in, creates a session.
+
+All binary values are base64url without `=`, following the WebAuthn Level 3 standard used by the three libraries above.
+
+| Option | Description |
+|---|---|
+| `data` | Body of the first request, e.g. `{ username }` |
+| `headers` | Headers for both requests, e.g. a token |
+| `verifyHeaders` | Function `(optionsData, optionsHeaders) => object` with extra headers for the second request |
+| `timeout` | Milliseconds per request to the server (not how long the user takes). Default 15000 |
+| `signal` | `AbortSignal` to cancel |
+| `autofill` | `loginPasskey` only, see above |
+
+The server must know which challenge is being answered. If the API is on the same domain as the page, a session cookie is enough. On another domain cookies aren't sent; put a session identifier in the first answer and return it through `verifyHeaders`:
+
+```javascript
+loginPasskey(start, finish, done, { verifyHeaders: data => ({ "X-Session": data.session }) });
+```
+
+## Result
+
+Both call `responseFunction` (may be `null`) and return a Promise with the same result, which never rejects: `{ status, data, headers, error, step }`. **Success = `step` `"verify"` and a 2xx `status`.**
+
+`step` is the last step reached: `"options"`, `"browser"`, or `"verify"`. For `"options"` and `"verify"` the rest is the same as an [api.js](api/) result. For `"browser"`, `status` is 0 and `error` is:
+
+| `error` | Meaning |
+|---|---|
+| `"cancelled"` | Closed by the user or timed out (browsers don't say which). No error message needed |
+| `"exists"` | This device already has a passkey for that account |
+| `"unsupported"` | The browser, the address (not https), or the algorithm the server asked for isn't supported |
+| `"domain"` | The server's `rpId` doesn't match the page's domain |
+| `"abort"` | Cancelled through `signal` or by another passkey request |
+| `"failed"` | Anything else; details in the console |
+
+## `passkeySupport()`
+
+Returns a Promise of `{ supported, platform, autofill }`:
+
+- `supported`: passkeys can be used at all.
+- `platform`: this device itself can store a passkey (fingerprint, face, PIN). Use it to decide whether to invite the user to register.
+- `autofill`: passkeys can be offered in autofill suggestions.
+
+Always keep another way to sign in for devices that don't support passkeys or get lost.
+
+## Notes
+
+- WebAuthn extensions with binary inputs (`prf`, `largeBlob`) aren't converted from base64url yet; their binary outputs are.
+- Example page: [croot.js.org/examples/element/passkey/](https://croot.js.org/examples/element/passkey/).
 
 
 ---
@@ -2839,7 +3279,7 @@ if (status === 200) {
 
 ## Notes
 
-- The styles are injected once as `<style id="crootjs-toast-style">` at the start of `<head>`, and the container is a `<div id="crootjs-toast-container">` at the end of `<body>`. This is part of how the module works, not CSS you need to write. Because that `<style>` comes first in `<head>`, your own rules for `.crootjs-toast` and its color classes win without extra specificity (since 0.0.34).
+- The styles are injected once as `<style id="crootjs-toast-style">` at the start of `<head>`, and the container is a `<div id="crootjs-toast-container">` at the end of `<body>`. This is part of how the module works, not CSS you need to write. For a strict CSP, load `min/toast.css` ([how](./#sites-with-a-strict-content-security-policy)). Because that `<style>` comes first in `<head>`, your own rules for `.crootjs-toast` and its color classes win without extra specificity (since 0.0.34).
 - The colors come from the [croot.css](css) variables (`--croot-success`, `--croot-danger`, `--croot-warning`, `--croot-info`, text `--croot-accent-text`), so they follow dark mode on pages that use croot.css. Without croot.css the light values are used. Every combination meets WCAG AA contrast. Override those variables to change the colors.
 - Screen readers announce every toast: the container is `aria-live="polite"`, and `"error"` toasts have `role="alert"`, so they are announced right away. So that the first toast is announced too, toasts shown within 100 ms of the container being created wait until those 100 ms have passed (in order).
 - With `prefers-reduced-motion` toasts appear without animation.
@@ -2882,7 +3322,7 @@ icons/icon-512.png
 ### 1. `sw.js` (in the same folder as `index.html`)
 
 ```javascript
-importScripts("https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/serviceworker.min.js");
+importScripts("https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/serviceworker.js");
 
 crootjsServiceWorker({
     version: "1",
@@ -2893,7 +3333,7 @@ crootjsServiceWorker({
         "manifest.webmanifest",
         "icons/icon-192.png",
         "icons/icon-512.png",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/pwa.min.js"
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/pwa.js"
     ]
 });
 ```
@@ -2937,7 +3377,7 @@ Chrome needs 192 and 512 px PNG icons before an app can be installed. Android cr
 ### 4. `index.js`
 
 ```javascript
-import { registerServiceWorker, onNetworkChange, installButton } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/pwa.min.js";
+import { registerServiceWorker, onNetworkChange, installButton } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/pwa.js";
 
 registerServiceWorker("sw.js");
 installButton("install");
@@ -2971,7 +3411,7 @@ Returns a Promise of `{ ok, registration, error }` that never rejects:
 Your own notice:
 
 ```javascript
-import { registerServiceWorker } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/pwa.min.js";
+import { registerServiceWorker } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/pwa.js";
 
 const result = await registerServiceWorker("sw.js", {
     onUpdate: ({ activate }) => {
@@ -3285,7 +3725,7 @@ Source: https://croot.js.org/docs/en/map
 
 `map.js` displays an interactive map and draws GeoJSON data on top of it — written from scratch, without Leaflet or any other map library. The basemap is made of raster tiles (default: OpenStreetMap), the data is drawn as SVG, and everything can be panned, zoomed, and clicked, with either a mouse or a finger.
 
-Its CSS is *injected* automatically by the module itself (like [`toast.js`](toast)), so there is no CSS file to link. The browser downloads about 13 KB (gzip): `map.min.js` plus the [`geo.js`](geo) it uses. For comparison, Leaflet is about 46 KB (gzip) for its JS and CSS.
+Its CSS is *injected* automatically by the module itself (like [`toast.js`](toast)), so there is no CSS file to link (unless your site has a [strict CSP](./#sites-with-a-strict-content-security-policy)). The browser downloads about 13 KB (gzip): `min/map.js` plus the [`geo.js`](geo) it uses. For comparison, Leaflet is about 46 KB (gzip) for its JS and CSS.
 
 Icon markers, a scale bar, "my location", live tracking, coordinates, a right-click menu, fullscreen, drawing and editing geometry, address search, offline maps, 3D models on the map, measuring tools, image overlays, PNG export, point clustering, heatmaps, and routing live in separate [add-on modules](#add-on-modules), 1–8 KB each, so a page only downloads what it uses.
 
@@ -3844,7 +4284,7 @@ export function addText(id, position, text) {
 | `onContextMenu(runFunction)` | Same as `onMapContextMenu`; returns `stop()` |
 | `captureClick(runFunction)` | Borrows map clicks: while active, clicks and double-clicks are only passed to `runFunction(position, "click" \| "dblclick")` — no popups, no double-click zoom, no `onMapClick`. Returns `release()`. Used by the measuring tool |
 
-**Add-on modules must not import `map.js`.** A page usually loads `map.min.js`, whereas `import "./map.js"` from another module loads a *second copy* with its own list of maps — and the maps created by the page will not be found. The interface on the element avoids that: your module works with whichever copy of `map.js` the page uses.
+**Add-on modules must not import `map.js`.** A page usually loads `min/map.js`, whereas `import "./map.js"` from another module loads a *second copy* with its own list of maps — and the maps created by the page will not be found. The interface on the element avoids that: your module works with whichever copy of `map.js` the page uses.
 
 ## Notes
 
@@ -5071,7 +5511,7 @@ import { createMap } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/map.js
 import { addModel, setPartColor, highlightPart } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/mapmodel.js";
 ```
 
-`mapmodel.js` **re-exports every function of [`model3d.js`](model3d)**. For models on the map, import those functions (`setPartColor`, `highlightPart`, `setPartTransform`, ...) from `mapmodel.js`, not from a separate `model3d.js` import: a module imported from another URL (for example `model3d.min.js`) is another copy with its own list of viewers, so it does not know the `viewerId` of a model on the map.
+`mapmodel.js` **re-exports every function of [`model3d.js`](model3d)**. For models on the map, import those functions (`setPartColor`, `highlightPart`, `setPartTransform`, ...) from `mapmodel.js`, not from a separate `model3d.js` import: a module imported from another URL (for example `min/model3d.js`) is another copy with its own list of viewers, so it does not know the `viewerId` of a model on the map.
 
 ## `addModel(id, position, source, options)`
 
@@ -6859,7 +7299,7 @@ import { getJSON, postJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.4
 
 - Always pin an exact version tag (`@0.0.5`), never `@latest`, in committed code — `@latest` can silently change behavior under you.
 - Import only the specific module files you actually use (`cookie.js`, `url.js`, ...), not the whole library, so the page only loads what it needs.
-- In production use `.min.js` (`api.min.js`) for **every** CrootJS import on the page, all from the same version. Never mix `api.min.js` with `storage.js`: they are different module URLs, so a module imported by both is loaded twice and each copy keeps its own state. Since 0.0.38 the `.min.js` files in a release import the `.min.js` of their sibling modules.
+- In production use the files in `min/` (`https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js`, since 0.0.44) for **every** CrootJS import on the page, all from the same version. Never mix them with `storage.js` or `api.min.js`: they are different module URLs, so a module imported by both is loaded twice and each copy keeps its own state. The older `.min.js` names still work, but jsDelivr sometimes replaces them with its own build ([why](en/)).
 - To make the browser reject a file whose content changed behind the same URL, add `integrity` hashes ([SRI](en/#locking-file-contents-with-integrity-sri)) and bump versions with `tools/bump-pins.py`, which updates the hashes too.
 
 ## 4. No AI slop
@@ -6867,7 +7307,7 @@ import { getJSON, postJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.4
 Code generated by an AI agent must be as deliberate as hand-written code. These rules are checked in review; breaking one is a reason to reject the change.
 
 1. **Never invent an API.** Before calling any CrootJS function, check its name, parameter order, and options against [llms.txt](https://croot.js.org/llms.txt) or the module's docs page for the pinned version. If what you need does not exist, write it explicitly in your own code — don't guess an option and hope.
-2. **Use what CrootJS already has.** `api.js` for requests, `element.js` for DOM by ID, `router.js` for page routing, `table.js` for data tables, `chart.js` for charts, `markdown.js` for Markdown, `qr.js` for QR codes, `openapi.js` for API documentation, `map.js` for maps, `model3d.js` for 3D, `toast.js` for notifications, `croot.css` and `icons.css` for styling and icons. Don't re-implement them, and don't add a library that duplicates them (Leaflet, Three.js, axios, jQuery, DataTables, Chart.js, marked, Swagger UI, js-yaml, Bootstrap/Bulma, icon fonts).
+2. **Use what CrootJS already has.** `api.js` for requests, `element.js` for DOM by ID, `router.js` for page routing, `form.js` for form validation, `combobox.js` for searchable selects, `table.js` for data tables, `chart.js` for charts, `markdown.js` for Markdown, `qr.js` for QR codes, `openapi.js` for API documentation, `map.js` for maps, `model3d.js` for 3D, `toast.js` for notifications, `stream.js` for AI answers and other streamed responses, `passkey.js` for passkey sign-in, `croot.css` and `icons.css` for styling and icons. Don't re-implement them, and don't add a library that duplicates them (Leaflet, Three.js, axios, jQuery, DataTables, Select2, Chart.js, marked, Swagger UI, js-yaml, Bootstrap/Bulma, icon fonts).
 3. **No dead weight.** No unused imports, variables, or functions; no commented-out code; no `TODO`/placeholder stubs; no "example" functions nobody calls; no files that aren't needed.
 4. **Comments explain why, not what.** Don't narrate each line (`// get the value`, `// import CrootJS`). Comment the reason behind a non-obvious choice, in the same language as the rest of the project.
 5. **No fake content.** No lorem ipsum in finished pages, no invented statistics, testimonials, or claims ("trusted by thousands of developers"). Sample data is labelled as sample data.

@@ -16,6 +16,11 @@
     <priority>0.80</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/docs/combobox</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/docs/conventions</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -66,11 +71,6 @@
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://croot.js.org/docs/map</loc>
-    <lastmod>2027-01-01</lastmod>
-    <priority>0.80</priority>
-  </url>
-  <url>
     <loc>https://croot.js.org/docs/mapcache</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -97,6 +97,11 @@
   </url>
   <url>
     <loc>https://croot.js.org/docs/mapmarker</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://croot.js.org/docs/map</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
   </url>
@@ -156,6 +161,11 @@
     <priority>0.80</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/docs/passkey</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/docs/pwa</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -177,6 +187,11 @@
   </url>
   <url>
     <loc>https://croot.js.org/docs/stp</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://croot.js.org/docs/stream</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
   </url>
@@ -241,6 +256,11 @@
     <priority>0.80</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/docs/en/combobox</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/docs/en/cookie</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -286,11 +306,6 @@
     <priority>0.80</priority>
   </url>
   <url>
-    <loc>https://croot.js.org/docs/en/map</loc>
-    <lastmod>2027-01-01</lastmod>
-    <priority>0.80</priority>
-  </url>
-  <url>
     <loc>https://croot.js.org/docs/en/mapcache</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -317,6 +332,11 @@
   </url>
   <url>
     <loc>https://croot.js.org/docs/en/mapmarker</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://croot.js.org/docs/en/map</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
   </url>
@@ -376,6 +396,11 @@
     <priority>0.80</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/docs/en/passkey</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/docs/en/pwa</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
@@ -397,6 +422,11 @@
   </url>
   <url>
     <loc>https://croot.js.org/docs/en/stp</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.80</priority>
+  </url>
+  <url>
+    <loc>https://croot.js.org/docs/en/stream</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.80</priority>
   </url>
@@ -516,6 +546,11 @@
     <priority>0.60</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/examples/api/stream/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.60</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/examples/api/swagger/</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.60</priority>
@@ -541,6 +576,11 @@
     <priority>0.60</priority>
   </url>
   <url>
+    <loc>https://croot.js.org/examples/element/combobox/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.60</priority>
+  </url>
+  <url>
     <loc>https://croot.js.org/examples/element/form/</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.60</priority>
@@ -552,6 +592,11 @@
   </url>
   <url>
     <loc>https://croot.js.org/examples/element/markdown/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <priority>0.60</priority>
+  </url>
+  <url>
+    <loc>https://croot.js.org/examples/element/passkey/</loc>
     <lastmod>2027-01-01</lastmod>
     <priority>0.60</priority>
   </url>
