@@ -1,15 +1,15 @@
-// Import map berisi hash SRI modul CrootJS yang dipakai script.js (termasuk storage.min.js yang
-// diimpor api.min.js): browser menolak modul yang isinya berubah di balik URL yang sama.
+// Import map berisi hash SRI modul CrootJS yang dipakai script.js (termasuk storage.js yang
+// diimpor api.js): browser menolak modul yang isinya berubah di balik URL yang sama.
 // Skrip klasik yang dimuat paling awal, karena Firefox mengabaikan import map yang ditambahkan
 // setelah modul atau preload mulai diunduh. Hash diperbarui lib/tools/bump-pins.py.
 const map = document.createElement("script");
 map.type = "importmap";
 map.textContent = JSON.stringify({
     integrity: {
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/api.min.js": "sha384-FkrcJYDj82Td9axSh3O+A2TIpwCIg67PsrurLGMr5vk4KnL8c+zONZlBbaMEU0Cy",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/storage.min.js": "sha384-I68UpwZkgCfB4R68KBk7oSjwdRZqI+8zHf73gCvG+J2YFk5fxD3kBQjgt45dGk0Z",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/element.min.js": "sha384-6N+HI8HAMAoIP/QFZna5dQ5InvK/mipiijjWEWJIiJOX/simqIO4fLvZSQMbUp9f",
-        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/toast.min.js": "sha384-F6CVYciiH723TqgIYwzLHsrZWnFHw3sVXzcsyeP9XEzVHFL/CHvZDfYeFpdQ6is1"
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/api.js": "sha384-hatg0yvsRPTGehJvWZQaqa+T14TMn+p2+wZBjnMzZrSFgtSL1UsFfpXohdKyhr10",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/storage.js": "sha384-2tZVW6UGqWQn4mAT60sS+MuNDR4wue/Ko7snxYMvbG8npqGu4Nhyq8ayXLzgx3oS",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/element.js": "sha384-QdRmS3UfvrnbrG6wLhQKCnzAMhN21ncpN8yTzUVpCpsih5wS546q8mWXAbYINveq",
+        "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/toast.js": "sha384-9uFUFRwtVN5umNb8Jn/Ew0AyahQ+CSPmuL79j1zQkVrS95oq0PK6a9cPJv0nc1KW"
     }
 });
 document.currentScript.after(map);
