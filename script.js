@@ -1,6 +1,6 @@
-import { getJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.js";
-import { onClick, onClicks, setInnerText } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/element.js";
-import { toastError } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/toast.js";
+import { getJSON } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js";
+import { onClick, onClicks, setInnerText } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js";
+import { toastError } from "https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js";
 
 // Menu navigasi di layar sempit
 const toggle = document.getElementById("nav-toggle");

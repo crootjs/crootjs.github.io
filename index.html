@@ -65,15 +65,15 @@
     <!-- Skrip klasik, sebelum modul atau preload apa pun: memasang import map berisi hash SRI
          modul CrootJS (docs/#mengunci-isi-berkas-dengan-integrity-sri). -->
     <script src="integrity.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/croot.css">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/ui.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/croot.css" integrity="sha384-cRZnPfqfc8A4ScSrJvvc1Fwf3GlvriswRMmEvn1/1pvlGcoEQHsPoukUjRuJpeKU" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/ui.css" integrity="sha384-lXsaXJ15GWV1PH27TR2xeLoV6sq9JfiIq2tavwPtSoZzdO9aaHyAytURJbx2PqGp" crossorigin="anonymous">
     <link rel="stylesheet" href="style.css">
     <!-- Modul yang diimpor script.js, termasuk storage.js yang diimpor api.js: diunduh
          bersamaan sejak awal, bukan satu per satu mengikuti rantai import. -->
-    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.js" integrity="sha384-hatg0yvsRPTGehJvWZQaqa+T14TMn+p2+wZBjnMzZrSFgtSL1UsFfpXohdKyhr10">
-    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/storage.js" integrity="sha384-2tZVW6UGqWQn4mAT60sS+MuNDR4wue/Ko7snxYMvbG8npqGu4Nhyq8ayXLzgx3oS">
-    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/element.js" integrity="sha384-QdRmS3UfvrnbrG6wLhQKCnzAMhN21ncpN8yTzUVpCpsih5wS546q8mWXAbYINveq">
-    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/toast.js" integrity="sha384-9uFUFRwtVN5umNb8Jn/Ew0AyahQ+CSPmuL79j1zQkVrS95oq0PK6a9cPJv0nc1KW">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js" integrity="sha384-hatg0yvsRPTGehJvWZQaqa+T14TMn+p2+wZBjnMzZrSFgtSL1UsFfpXohdKyhr10">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/storage.js" integrity="sha384-2tZVW6UGqWQn4mAT60sS+MuNDR4wue/Ko7snxYMvbG8npqGu4Nhyq8ayXLzgx3oS">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/element.js" integrity="sha384-QdRmS3UfvrnbrG6wLhQKCnzAMhN21ncpN8yTzUVpCpsih5wS546q8mWXAbYINveq">
+    <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/toast.js" integrity="sha384-9uFUFRwtVN5umNb8Jn/Ew0AyahQ+CSPmuL79j1zQkVrS95oq0PK6a9cPJv0nc1KW">
     <script type="module" src="script.js"></script>
 </head>
 <body>
@@ -127,8 +127,8 @@
                 <span class="code-title">index.js</span>
                 <button type="button" class="copy-btn">Copy</button>
             </div>
-            <pre class="code-content"><code><span class="keyword">import</span> { <span class="function">getJSON</span> } <span class="keyword">from</span> <span class="string">"https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/api.js"</span>;
-<span class="keyword">import</span> { <span class="function">createTable</span> } <span class="keyword">from</span> <span class="string">"https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/table.js"</span>;
+            <pre class="code-content"><code><span class="keyword">import</span> { <span class="function">getJSON</span> } <span class="keyword">from</span> <span class="string">"https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/api.js"</span>;
+<span class="keyword">import</span> { <span class="function">createTable</span> } <span class="keyword">from</span> <span class="string">"https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.44/min/table.js"</span>;
 
 <span class="keyword">const</span> { status, data } = <span class="keyword">await</span> <span class="function">getJSON</span>(<span class="string">"https://api.example.com/students"</span>);
 <span class="keyword">if</span> (status === <span class="string">200</span>) {
@@ -149,7 +149,9 @@
         <dl class="fitur">
             <div><dt><a href="/docs/en/api/">api.js</a></dt><dd><code>getJSON</code>, <code>postJSON</code>, <code>putJSON</code>, <code>deleteJSON</code> by callback or <code>await</code>, with headers, timeout, cancellation, and a localStorage cache that can serve stale data when the API is down; <code>uploadFile</code> with progress and <code>downloadFile</code>. Network failure is <code>status: 0</code>, never an exception.</dd></div>
             <div><dt><a href="/docs/en/element/">element.js</a>, <a href="/docs/en/form">form.js</a></dt><dd>DOM helpers by element ID (<code>onClick</code>, <code>setInner</code>, <code>getValue</code>, <code>serializeForm</code>, <code>fillForm</code>) and form validation with a message under each field that screen readers announce.</dd></div>
-            <div><dt><a href="/docs/en/router">router.js</a>, <a href="/docs/en/table">table.js</a>, <a href="/docs/en/chart">chart.js</a></dt><dd>What dashboards used jQuery, DataTables and Chart.js for: a single-page router, data tables with sorting, search, pages and a server mode, and SVG bar, line and donut charts.</dd></div>
+            <div><dt><a href="/docs/en/combobox">combobox.js</a></dt><dd>A <code>&lt;select&gt;</code> you can search by typing, with multiple choice and options from a server, instead of Select2. The <code>&lt;select&gt;</code> keeps the value, so forms work unchanged.</dd></div>
+            <div><dt><a href="/docs/en/stream">stream.js</a></dt><dd>AI answers that appear word by word, and other responses read while they arrive. Unlike <code>EventSource</code>, it can POST and send headers.</dd></div>
+            <div><dt><a href="/docs/en/router">router.js</a>, <a href="/docs/en/table">table.js</a>, <a href="/docs/en/chart">chart.js</a></dt><dd>What dashboards used jQuery, DataTables and Chart.js for: a single-page router, data tables with sorting, search, pages and a server mode, and SVG bar (vertical or horizontal), line and donut charts.</dd></div>
             <div><dt><a href="/docs/en/openapi">openapi.js</a></dt><dd>API documentation from an <code>openapi.yaml</code>, with ready-to-copy CrootJS code and a try-it button per operation. About 11 KB gzipped, instead of Swagger UI's 460 KB.</dd></div>
             <div><dt><a href="/docs/en/markdown">markdown.js</a>, <a href="/docs/en/qr">qr.js</a>, <a href="/docs/en/toast">toast.js</a></dt><dd>Markdown to HTML that is safe by design (raw HTML escaped, <code>javascript:</code> links refused), QR codes as SVG, and notifications that screen readers announce.</dd></div>
             <div><dt>cookie.js, storage.js, url.js, validate.js</dt><dd>Session cookies, localStorage with expiry, query strings, and input checks.</dd></div>
@@ -169,6 +171,7 @@
 
         <h3>Login and offline</h3>
         <dl class="fitur">
+            <div><dt><a href="/docs/en/passkey">passkey.js</a></dt><dd>Sign in with a fingerprint, face or device PIN (WebAuthn), from a button or the autofill list. Your server verifies the signature with a WebAuthn library.</dd></div>
             <div><dt><a href="/docs/en/">auth.js</a>, stp.js</dt><dd>A WhatsAuth QR-code and OTP login flow with Google Sign-In, without third-party scripts.</dd></div>
             <div><dt><a href="/docs/en/pwa">pwa.js</a>, serviceworker.js</dt><dd>Make an app installable and keep it opening without internet, with a notice when a new version is ready.</dd></div>
         </dl>
@@ -177,8 +180,8 @@
     <section id="quick-start" class="container bagian" aria-labelledby="judul-mulai">
         <h2 id="judul-mulai">Getting started</h2>
         <ol class="langkah-mulai">
-            <li>Link <code>croot.min.css</code> and your own <code>style.css</code>, and load your script as a module: <code>&lt;script type="module" src="index.js"&gt;</code>. HTML, CSS and JS stay in separate files.</li>
-            <li>Import the modules you use from a pinned version, as <code>.min.js</code> in production, never mixed with <code>.js</code>. Add <code>&lt;link rel="modulepreload"&gt;</code> for them and the modules they import (<a href="/docs/en/#loading-faster-with-modulepreload">list</a>). To have the browser reject a file whose content changed, add <a href="/docs/en/#locking-file-contents-with-integrity-sri">SRI hashes</a>, and bump versions and hashes together with <code>bump-pins.py</code>.</li>
+            <li>Link <code>min/croot.css</code> and your own <code>style.css</code>, and load your script as a module: <code>&lt;script type="module" src="index.js"&gt;</code>. HTML, CSS and JS stay in separate files.</li>
+            <li>Import the modules you use from a pinned version, from the <code>min/</code> folder in production, never mixed with the plain <code>.js</code> files. Add <code>&lt;link rel="modulepreload"&gt;</code> for them and the modules they import (<a href="/docs/en/#loading-faster-with-modulepreload">list</a>). To have the browser reject a file whose content changed, add <a href="/docs/en/#locking-file-contents-with-integrity-sri">SRI hashes</a>, and bump versions and hashes together with <code>bump-pins.py</code>.</li>
             <li>Put a <code>404.html</code> next to <code>index.html</code>, and check the page at phone width and in dark mode. The full rules are in the <a href="/docs/conventions">conventions</a>.</li>
         </ol>
     </section>
@@ -206,6 +209,9 @@
                     <li><a href="/examples/pola/">Page patterns</a>: app shell, login, list and detail, forms, settings, 404, landing</li>
                     <li><a href="/examples/element/table/">Data table</a> with sorting, search and a server mode</li>
                     <li><a href="/examples/element/chart/">SVG charts</a>: bar, line, donut</li>
+                    <li><a href="/examples/element/combobox/">Searchable select</a>, also with options from a server</li>
+                    <li><a href="/examples/api/stream/">Streaming answers</a>, word by word</li>
+                    <li><a href="/examples/element/passkey/">Passkey sign-in</a></li>
                     <li><a href="/examples/element/router/">Dashboard with a router</a></li>
                     <li><a href="/examples/element/form/">Form validation</a></li>
                     <li><a href="/examples/api/openapi/">API documentation</a> with openapi.js</li>
@@ -261,11 +267,11 @@
             </details>
             <details name="faq">
                 <summary>Which version should I use?</summary>
-                <p>Pin an exact tag, such as <code>@0.0.41</code>, and update it on purpose. Not <code>@latest</code>, which changes under you, and not a commit SHA from <code>main</code>, which lacks the built <code>.min.js</code> files. Changes per version are in the <a href="https://github.com/crootjs/lib/blob/main/CHANGELOG.md">changelog</a>.</p>
+                <p>Pin an exact tag, such as <code>@0.0.41</code>, and update it on purpose. Not <code>@latest</code>, which changes under you, and not a commit SHA from <code>main</code>, which lacks the built files in <code>min/</code>. Changes per version are in the <a href="https://github.com/crootjs/lib/blob/main/CHANGELOG.md">changelog</a>.</p>
             </details>
             <details name="faq">
                 <summary>Can I use only part of it?</summary>
-                <p>Yes, that is the point: import <code>api.min.js</code> alone, or only link <code>croot.min.css</code>. A page downloads exactly the files it names, plus the few modules those import.</p>
+                <p>Yes, that is the point: import <code>min/api.js</code> alone, or only link <code>min/croot.css</code>. A page downloads exactly the files it names, plus the few modules those import.</p>
             </details>
             <details name="faq">
                 <summary>My project uses JSCroot. What changes?</summary>
